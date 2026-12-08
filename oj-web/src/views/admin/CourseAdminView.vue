@@ -46,8 +46,9 @@
             </span>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="160" fixed="right">
+        <el-table-column label="操作" width="196" fixed="right">
           <template #default="{ row }">
+            <el-button link type="primary" @click="openRoster(row)">学情</el-button>
             <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
             <el-button link type="danger" @click="remove(row)">删除</el-button>
           </template>
@@ -115,11 +116,103 @@
         <el-button type="primary" :loading="saving" @click="save">保存</el-button>
       </template>
     </el-dialog>
+
+    <!-- 班级学情：学生 × 题目矩阵，教师据此看出谁掉队、哪道题卡住全班 -->
+    <el-drawer
+      v-model="rosterVisible"
+      :title="roster ? `班级学情 · ${roster.course.name}` : '班级学情'"
+      size="min(880px, 96vw)"
+      destroy-on-close
+    >
+      <div v-loading="rosterLoading" class="roster">
+        <template v-if="roster">
+          <!-- 概览读数 -->
+          <div class="roster-summary">
+            <div class="sum-item">
+              <span class="sum-num mono">{{ roster.members.length }}</span>
+              <span class="sum-label">学生</span>
+            </div>
+            <div class="sum-item">
+              <span class="sum-num mono">{{ roster.problems.length }}</span>
+              <span class="sum-label">题目</span>
+            </div>
+            <div class="sum-item">
+              <span class="sum-num mono">{{ overallRate }}%</span>
+              <span class="sum-label">整体完成率</span>
+            </div>
+            <div class="sum-item">
+              <span class="sum-num mono">{{ roster.course.deadline ? formatDateTime(roster.course.deadline) : '不限时' }}</span>
+              <span class="sum-label">截止时间</span>
+            </div>
+          </div>
+
+          <el-empty v-if="!roster.members.length" description="还没有学生加入，把邀请码发给班级即可" :image-size="72" />
+
+          <template v-else>
+            <!-- 学生 × 题目 矩阵 -->
+            <div class="matrix-shell">
+              <table class="matrix">
+                <thead>
+                  <tr>
+                    <th class="sticky-col">学生</th>
+                    <th v-for="(p, i) in roster.problems" :key="p.problemId" :title="p.title">
+                      {{ letterOf(i) }}
+                    </th>
+                    <th class="rate-col">完成</th>
+                    <th class="op-col"></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="m in roster.members" :key="m.userId">
+                    <td class="sticky-col">
+                      <span class="stu-name">{{ m.username }}</span>
+                      <span class="stu-sub mono">{{ m.submitCount }} 次提交</span>
+                    </td>
+                    <td v-for="st in m.statuses" :key="st.problemId" class="cell">
+                      <span
+                        class="dot"
+                        :class="`dot-${st.status}`"
+                        :title="cellTitle(st)"
+                      >{{ st.status === 'ac' ? '✓' : st.status === 'attempted' ? '·' : '' }}</span>
+                    </td>
+                    <td class="rate-col mono">
+                      {{ m.solvedCount }}/{{ roster.problems.length }}
+                      <span v-if="m.onTimeSolvedCount < m.solvedCount" class="on-time">
+                        按时 {{ m.onTimeSolvedCount }}
+                      </span>
+                    </td>
+                    <td class="op-col">
+                      <el-button link type="danger" size="small" @click="kick(m)">移出</el-button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- 题目侧统计：哪道题全班卡住 -->
+            <h4 class="roster-h4">题目完成情况</h4>
+            <div class="problem-stats">
+              <div v-for="(p, i) in problemStats" :key="p.problemId" class="ps-row">
+                <span class="ps-letter mono">{{ letterOf(i) }}</span>
+                <span class="ps-title">{{ p.title }}</span>
+                <el-progress
+                  :percentage="p.rate"
+                  :stroke-width="8"
+                  :color="p.rate >= 80 ? 'var(--oj-success)' : p.rate >= 40 ? 'var(--oj-warning)' : 'var(--oj-danger)'"
+                  class="ps-bar"
+                />
+                <span class="ps-count mono">{{ p.accepted }}/{{ p.memberCount }}</span>
+              </div>
+            </div>
+          </template>
+        </template>
+      </div>
+    </el-drawer>
   </AdminShell>
 </template>
 
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   createCourse,
@@ -127,9 +220,15 @@ import {
   deleteCourse,
   listCourses,
   getCourseProblems,
+  getCourseCompletion,
+  getCourseRoster,
+  removeCourseMember,
   rotateCourseJoinCode,
   type Course,
   type CourseForm,
+  type CourseMember,
+  type CourseMemberStatus,
+  type CourseRoster,
 } from '@/api/course'
 import { pageProblems, type Problem } from '@/api/problem'
 import { formatDateTime, parseServerTime } from '@/utils/datetime'
@@ -299,6 +398,93 @@ function isOverdue(value?: string | null) {
   return !!d && d.getTime() < Date.now()
 }
 
+// ---------------------------------------------------------------- 班级学情
+const rosterVisible = ref(false)
+const rosterLoading = ref(false)
+const roster = ref<CourseRoster>()
+const completion = ref<{ acceptedUsers: number; memberCount: number }[]>([])
+
+/** 题号字母：0→A、25→Z，超过 26 用 A1/B1 这类后缀，避免题库大题时串号 */
+function letterOf(index: number) {
+  const base = String.fromCharCode(65 + (index % 26))
+  const round = Math.floor(index / 26)
+  return round > 0 ? `${base}${round}` : base
+}
+
+/** 整体完成率 = 所有学生已 AC 题次 / (学生数 × 题目数) */
+const overallRate = computed(() => {
+  const r = roster.value
+  if (!r || !r.members.length || !r.problems.length) return 0
+  const solved = r.members.reduce((sum, m) => sum + m.solvedCount, 0)
+  return Math.round((solved / (r.members.length * r.problems.length)) * 100)
+})
+
+/** 逐题统计：按题目顺序对齐 completion 返回，算每题的班级通过率 */
+const problemStats = computed(() => {
+  const r = roster.value
+  if (!r) return []
+  return r.problems.map((p, i) => {
+    const c = completion.value[i]
+    const memberCount = c?.memberCount || r.members.length || 0
+    const accepted = c?.acceptedUsers ?? 0
+    return {
+      problemId: p.problemId,
+      title: p.title,
+      memberCount,
+      accepted,
+      rate: memberCount ? Math.round((accepted / memberCount) * 100) : 0,
+    }
+  })
+})
+
+async function openRoster(row: Course) {
+  rosterVisible.value = true
+  rosterLoading.value = true
+  roster.value = undefined
+  completion.value = []
+  try {
+    // 两个接口都只读、互不依赖，并行取；completion 失败不影响矩阵主视图
+    const [r, c] = await Promise.allSettled([getCourseRoster(row.id), getCourseCompletion(row.id)])
+    if (r.status === 'fulfilled') roster.value = r.value
+    if (c.status === 'fulfilled') completion.value = c.value || []
+  } catch {
+    // 拦截器已提示
+  } finally {
+    rosterLoading.value = false
+  }
+}
+
+function cellTitle(st: CourseMemberStatus) {
+  if (st.status === 'ac') {
+    const when = st.firstAcAt ? formatDateTime(st.firstAcAt) : ''
+    const onTime = st.onTime === false ? '（截止后）' : ''
+    return `已通过 ${when}${onTime} · 提交 ${st.attempts} 次`
+  }
+  if (st.status === 'attempted') return `尝试未通过 · 提交 ${st.attempts} 次`
+  return '未提交'
+}
+
+async function kick(m: CourseMember) {
+  if (!roster.value) return
+  try {
+    await ElMessageBox.confirm(
+      `将「${m.username}」移出「${roster.value.course.name}」？其历史提交不受影响，重新加入需再输邀请码。`,
+      '移出班级',
+      { type: 'warning', confirmButtonText: '确认移出' },
+    )
+  } catch {
+    return
+  }
+  try {
+    await removeCourseMember(roster.value.course.id, m.userId)
+    ElMessage.success('已移出')
+    await openRoster(roster.value.course)
+    await load()
+  } catch {
+    // 拦截器已提示
+  }
+}
+
 onMounted(() => {
   load()
   loadProblems()
@@ -384,6 +570,179 @@ onMounted(() => {
   margin: 5px 0 0;
   font-size: 10px;
   line-height: 1.6;
+  color: var(--oj-text-weak);
+}
+
+/* ---------------------------------------------------------------- 班级学情 */
+.roster {
+  min-height: 120px;
+}
+.roster-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 26px;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  border: 1px solid var(--oj-border);
+  border-radius: 8px;
+  background: var(--oj-gray-50);
+}
+.sum-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 62px;
+}
+.sum-num {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--oj-gray-900);
+}
+.sum-label {
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: var(--oj-text-weak);
+}
+
+/* 矩阵：横向可滚，首列固定，学号多时不丢姓名 */
+.matrix-shell {
+  overflow-x: auto;
+  border: 1px solid var(--oj-border);
+  border-radius: 8px;
+}
+.matrix {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 11px;
+}
+.matrix th,
+.matrix td {
+  padding: 7px 6px;
+  text-align: center;
+  border-bottom: 1px solid var(--oj-border);
+  white-space: nowrap;
+}
+.matrix thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--oj-gray-50);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--oj-text-sub);
+}
+.matrix tbody tr:last-child td {
+  border-bottom: 0;
+}
+.matrix tbody tr:hover td {
+  background: var(--oj-gray-50);
+}
+.sticky-col {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  min-width: 132px;
+  text-align: left !important;
+  background: var(--oj-card);
+}
+.matrix thead .sticky-col {
+  z-index: 3;
+  background: var(--oj-gray-50);
+}
+.stu-name {
+  display: block;
+  font-size: 11px;
+  color: var(--oj-gray-900);
+}
+.stu-sub {
+  display: block;
+  font-size: 9px;
+  color: var(--oj-text-weak);
+}
+.cell {
+  width: 26px;
+  min-width: 26px;
+}
+/* 状态点：绿=已通过，黄=试过，灰点=没提交 */
+.dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: default;
+}
+.dot-ac {
+  background: var(--oj-success-soft);
+  color: var(--oj-success);
+}
+.dot-attempted {
+  background: var(--oj-warning-soft);
+  color: var(--oj-warning);
+}
+.dot-none {
+  border: 1px dashed var(--oj-gray-300);
+  color: transparent;
+}
+.rate-col {
+  min-width: 84px;
+  font-size: 10px;
+  color: var(--oj-text-sub);
+}
+.on-time {
+  display: block;
+  font-size: 9px;
+  color: var(--oj-warning);
+}
+.op-col {
+  width: 52px;
+}
+
+.roster-h4 {
+  margin: 20px 0 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--oj-gray-900);
+}
+.problem-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ps-row {
+  display: grid;
+  grid-template-columns: 22px minmax(120px, 1fr) minmax(90px, 2fr) 54px;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 2px;
+  border-bottom: 1px solid var(--oj-gray-100);
+}
+.ps-row:last-child {
+  border-bottom: 0;
+}
+.ps-letter {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--oj-text-weak);
+}
+.ps-title {
+  overflow: hidden;
+  font-size: 11px;
+  color: var(--oj-gray-800);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ps-bar {
+  min-width: 0;
+}
+.ps-count {
+  font-size: 10px;
+  text-align: right;
   color: var(--oj-text-weak);
 }
 </style>
