@@ -14,6 +14,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.servlet.NoHandlerFoundException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 import org.springframework.security.access.AccessDeniedException;
 
 /**
@@ -119,6 +121,28 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(AccessDeniedException.class)
     public R<Void> handleAccessDenied(AccessDeniedException e) {
         return R.fail(ResultCode.FORBIDDEN);
+    }
+
+    /**
+     * 接口路径不存在（review 2026-12-08）：Spring Boot 3.2 起，未匹配到任何 @RequestMapping
+     * 的请求会落到静态资源处理器并抛 {@link NoResourceFoundException}，最终被
+     * {@code Exception} 兜底成 50000「系统繁忙」。
+     *
+     * <p>这会把"路径写错"误报成"服务故障"——排查时容易被带偏（例如用旧版 API 路径做健康检查，
+     * 会得到满屏 50000 而误判数据库/业务链路出问题）。此处归为客户端错误 40400，
+     * 并降级为 debug 日志：正常的脏请求不应污染 error 级告警。
+     */
+    @ExceptionHandler(NoResourceFoundException.class)
+    public R<Void> handleNoResource(NoResourceFoundException e) {
+        log.debug("no such resource: {}", e.getResourcePath());
+        return R.fail(ResultCode.NOT_FOUND);
+    }
+
+    /** 同上，覆盖未启用静态资源映射或 actuator 之外的 404 场景 */
+    @ExceptionHandler(NoHandlerFoundException.class)
+    public R<Void> handleNoHandler(NoHandlerFoundException e) {
+        log.debug("no handler for {} {}", e.getHttpMethod(), e.getRequestURL());
+        return R.fail(ResultCode.NOT_FOUND);
     }
 
     /**
