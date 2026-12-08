@@ -1,8 +1,7 @@
 <template>
-  <div class="programme">
+  <div v-loading="loading" class="programme">
     <header class="page-head programme-head">
       <div>
-        <p class="kicker">CONTESTS</p>
         <h1 class="page-head-title">竞赛</h1>
         <p class="page-head-sub">限时竞赛 · ACM 赛制 · 解题数优先，同数按总罚时排序。</p>
       </div>
@@ -53,7 +52,6 @@
     <section v-if="otherContests.length || liveContests.length" class="schedule-card">
       <div class="schedule-head">
         <div class="schedule-title">
-          <span class="kicker">SCHEDULE</span>
           <h2>全部赛程</h2>
         </div>
         <div class="filters" role="group" aria-label="竞赛状态筛选">
@@ -161,6 +159,9 @@ async function load() {
   loading.value = true
   try {
     contests.value = await listContests()
+  } catch {
+    // 拦截器已提示具体错误，这里退化为空列表并停止骨架遮罩
+    contests.value = []
   } finally {
     loading.value = false
   }

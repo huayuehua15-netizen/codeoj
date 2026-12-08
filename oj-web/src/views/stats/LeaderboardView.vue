@@ -2,7 +2,6 @@
   <div class="leaderboard-page">
     <header class="page-head honor-head">
       <div>
-        <p class="kicker">LEADERBOARD</p>
         <h1 class="page-head-title">排行榜</h1>
         <p class="page-head-sub">按解题数排序，同数者先达成者在前。榜单只记录结果，不记录资历。</p>
       </div>
@@ -36,7 +35,6 @@
     <section class="roster-card">
       <div class="roster-head">
         <div class="roster-title">
-          <span class="kicker">THE LIST</span>
           <h2>完整榜单</h2>
         </div>
         <div class="roster-tools">
@@ -54,7 +52,7 @@
         v-loading="loading"
         :row-class-name="rankRowClass"
         row-key="userId"
-        empty-text="还没有人上榜，快去成为第一个"
+        :empty-text="loadFailed ? '排行榜暂时读取失败，请稍后重试' : '还没有人上榜，快去成为第一个'"
         class="roster-table"
       >
         <el-table-column prop="rank" label="名次" width="76">
@@ -130,6 +128,7 @@ const page = ref(1)
 const size = ref(20)
 const total = ref(0)
 const loading = ref(false)
+const loadFailed = ref(false)
 const summary = ref({
   solverCount: 0,
   maxAcCount: 0,
@@ -145,11 +144,17 @@ const podium = computed(() => (page.value === 1 ? items.value.filter((i) => i.ra
 
 async function load() {
   loading.value = true
+  loadFailed.value = false
   try {
     const data = await getLeaderboard({ page: page.value, size: size.value })
     items.value = data.items || []
     total.value = data.total
     if (data.summary) summary.value = data.summary
+  } catch {
+    // 拦截器已提示具体错误；标记失败，避免把「读取失败」误显示成「还没有人上榜」
+    items.value = []
+    total.value = 0
+    loadFailed.value = true
   } finally {
     loading.value = false
   }

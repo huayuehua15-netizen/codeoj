@@ -2,7 +2,6 @@
   <div class="colophon">
     <header class="page-head">
       <div>
-        <p class="kicker">DOCS</p>
         <h1 class="page-head-title">帮助与关于</h1>
         <p class="page-head-sub">三分钟上手 CodeOJ：怎么提交、状态怎么看、出错了找谁。</p>
       </div>

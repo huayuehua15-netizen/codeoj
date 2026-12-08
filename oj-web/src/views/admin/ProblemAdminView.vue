@@ -1,7 +1,6 @@
 <template>
   <AdminShell
     title="题目管理"
-    section="PROBLEMS · 题库维护"
     description="新增、编辑、上下架题目，并维护测试用例与公告。"
   >
     <template #actions>

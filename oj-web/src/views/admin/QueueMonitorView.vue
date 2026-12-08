@@ -1,7 +1,6 @@
 <template>
   <AdminShell
     title="判题队列监控"
-    section="QUEUE · 判题调度"
     description="查看判题队列积压与今日吞吐，用于排查拥堵。"
   >
     <template #actions>
@@ -13,7 +12,6 @@
         <span class="monitor-label">BACKLOG / 队列积压</span>
         <span class="monitor-num">{{ status ? status.backlog : '—' }}</span>
         <span class="monitor-state">
-          <span class="state-dot" aria-hidden="true" />
           {{ backlogState }}
         </span>
         <p class="monitor-hint">{{ backlogHint }}</p>
@@ -30,7 +28,6 @@
         <span class="monitor-label">INSTANCES / 判题实例数</span>
         <span class="monitor-num">{{ status ? status.judgeInstances : '—' }}</span>
         <span class="monitor-state" :class="{ alarm: status && status.judgeInstances === 0 }">
-          <span class="state-dot" aria-hidden="true" />
           {{ status && status.judgeInstances === 0 ? '无在线实例' : '实例在线' }}
         </span>
         <p class="monitor-hint">{{ instancesHint }}</p>
@@ -93,6 +90,9 @@ async function load() {
   loading.value = true
   try {
     status.value = await getQueueStatus()
+  } catch {
+    // 拦截器已提示具体错误；清空后界面回到“读取中”，避免把上一轮旧数据当成实时状态
+    status.value = undefined
   } finally {
     loading.value = false
   }
@@ -158,13 +158,6 @@ onMounted(load)
 }
 .monitor-state.alarm {
   color: var(--oj-danger);
-}
-.state-dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: currentColor;
-  flex-shrink: 0;
 }
 .monitor-hint {
   margin: auto 0 0;

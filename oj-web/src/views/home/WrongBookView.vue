@@ -39,7 +39,10 @@
         </li>
       </ul>
 
-      <el-empty v-else-if="!loading" description="没有错题，去题库找新题目" />
+      <el-empty
+        v-else-if="!loading"
+        :description="loadFailed ? '错题本暂时读取失败，请稍后重试' : '没有错题，去题库找新题目'"
+      />
     </div>
   </div>
 </template>
@@ -52,11 +55,17 @@ import { formatDateTime } from '@/utils/datetime'
 
 const items = ref<WrongBookItem[]>([])
 const loading = ref(false)
+const loadFailed = ref(false)
 
 onMounted(async () => {
   loading.value = true
+  loadFailed.value = false
   try {
     items.value = await getWrongBook()
+  } catch {
+    // 拦截器已提示具体错误；标记失败，避免把「读取失败」误显示成「没有错题」
+    items.value = []
+    loadFailed.value = true
   } finally {
     loading.value = false
   }

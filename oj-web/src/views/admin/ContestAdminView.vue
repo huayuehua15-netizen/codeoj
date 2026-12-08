@@ -1,7 +1,6 @@
 <template>
   <AdminShell
     title="竞赛管理"
-    section="CONTESTS · 赛程维护"
     description="创建、编辑、删除竞赛，维护起止时间与题目集。"
   >
     <template #actions>

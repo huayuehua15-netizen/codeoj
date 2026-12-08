@@ -43,7 +43,6 @@ import { useRoute } from 'vue-router'
 
 defineProps<{
   title: string
-  section: string
   description?: string
 }>()
 

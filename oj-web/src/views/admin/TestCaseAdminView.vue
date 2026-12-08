@@ -1,7 +1,6 @@
 <template>
   <AdminShell
     :title="`测试用例 · 题目 #${problemId}`"
-    section="PROBLEMS · 用例维护"
     description="批量粘贴导入判题用例，并维护样例与分值。"
   >
     <template #actions>
@@ -11,7 +10,6 @@
     <!-- 批量导入（论文 5.7：管理端文本粘贴解析） -->
     <div class="import-area">
       <div class="import-head">
-        <span class="kicker">BATCH IMPORT</span>
         <h2 class="import-title">批量粘贴用例</h2>
       </div>
       <div class="import-options">
@@ -33,7 +31,6 @@
         @input="parse"
       />
       <div v-if="parsed.length" class="preview-head">
-        <span class="kicker">PREVIEW</span>
         <span>{{ parsed.length }} 组待导入</span>
       </div>
       <el-table v-if="parsed.length" :data="parsed" size="small" style="margin-top: 8px" max-height="220">
@@ -59,7 +56,6 @@
     </div>
 
     <div class="cases-head">
-      <span class="kicker">EXISTING</span>
       <h2 class="cases-title">已有用例</h2>
       <span class="cases-count">{{ cases.length }} 组</span>
     </div>

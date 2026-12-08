@@ -297,11 +297,6 @@ a {
   letter-spacing: -0.03em;
 }
 
-/* 旧版的英文眉标统一退场，页头只保留标题与说明 */
-.kicker {
-  display: none;
-}
-
 .folio {
   font-family: var(--oj-font-mono);
   font-size: 10.5px;

@@ -2,7 +2,6 @@
   <div class="course-page">
     <header class="page-head course-head">
       <div>
-        <p class="kicker">ASSIGNMENTS</p>
         <h1 class="page-head-title">班级作业</h1>
         <p class="page-head-sub">
           教师发作业后会生成邀请码。加入后按截止时间查看题目与完成情况。
@@ -12,7 +11,6 @@
 
     <section class="join-panel" aria-labelledby="join-title">
       <div class="join-copy">
-        <p class="kicker">JOIN A CLASS</p>
         <h2 id="join-title">用邀请码加入班级</h2>
         <p>向任课教师索取 4–12 位邀请码。加入后即可看到题目、截止时间与个人进度。</p>
       </div>
@@ -42,7 +40,6 @@
     <section class="course-section" aria-labelledby="my-courses-title">
       <div class="section-head">
         <div>
-          <p class="kicker">JOINED</p>
           <h2 id="my-courses-title">已加入的班级</h2>
         </div>
         <p class="section-meta">按状态与截止时间排序 · 共 {{ courses.length }} 门</p>

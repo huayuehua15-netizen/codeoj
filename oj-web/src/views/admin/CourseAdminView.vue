@@ -1,7 +1,6 @@
 <template>
   <AdminShell
     title="班级作业"
-    section="ASSIGNMENTS · 班级发题"
     description="把题组发给班级：设置邀请码与截止时间，学生加入后即可领取作业。"
   >
     <template #actions>

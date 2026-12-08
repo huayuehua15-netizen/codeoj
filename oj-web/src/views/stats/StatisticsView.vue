@@ -2,7 +2,6 @@
   <div class="report">
     <header class="report-head">
       <div class="report-title-block">
-        <p class="kicker">STATISTICS</p>
         <h1 class="page-head-title">学习统计</h1>
         <p class="page-head-sub">难度覆盖、判题状态与七日趋势。数据按全部历史提交统计。</p>
       </div>

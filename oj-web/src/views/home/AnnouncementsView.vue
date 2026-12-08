@@ -2,7 +2,6 @@
   <div class="bulletin">
     <header class="page-head bulletin-head">
       <div>
-        <p class="kicker">BULLETIN</p>
         <h1 class="page-head-title">公告</h1>
         <p class="page-head-sub">
           课程通知、竞赛安排与平台更新。
@@ -23,7 +22,10 @@
       </article>
 
       <div v-if="!loading && !announcements.length" class="notice-empty">
-        <el-empty description="还没有公告" :image-size="72" />
+        <el-empty
+          :description="loadFailed ? '公告暂时读取失败，请稍后重试' : '还没有公告'"
+          :image-size="72"
+        />
       </div>
     </div>
   </div>
@@ -36,11 +38,17 @@ import { formatDateTime } from '@/utils/datetime'
 
 const announcements = ref<AnnouncementItem[]>([])
 const loading = ref(false)
+const loadFailed = ref(false)
 
 onMounted(async () => {
   loading.value = true
+  loadFailed.value = false
   try {
     announcements.value = await listAnnouncements()
+  } catch {
+    // 拦截器已提示具体错误；标记失败，避免把「读取失败」误显示成「还没有公告」
+    announcements.value = []
+    loadFailed.value = true
   } finally {
     loading.value = false
   }

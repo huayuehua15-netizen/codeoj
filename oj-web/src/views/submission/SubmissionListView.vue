@@ -2,7 +2,6 @@
   <div class="submission-page">
     <header class="page-head log-head">
       <div>
-        <p class="kicker">SUBMISSIONS</p>
         <h1 class="page-head-title">提交记录</h1>
         <p class="page-head-sub">每一次提交都有完整判题明细。按题目、状态或时间筛选，点开查看用例级结果。</p>
       </div>
@@ -66,7 +65,6 @@
     <section class="table-card">
       <div class="list-head">
         <div class="list-title-block">
-          <span class="kicker">LOG</span>
           <h2 class="list-title">全部记录</h2>
         </div>
         <p class="list-meta">按提交时间倒序 · 共 {{ total }} 条</p>

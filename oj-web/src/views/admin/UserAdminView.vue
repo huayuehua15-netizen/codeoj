@@ -1,7 +1,6 @@
 <template>
   <AdminShell
     title="用户管理"
-    section="USERS · 账号与权限"
     description="调整用户角色、封禁或解封账号，以及重置密码。"
   >
     <template #actions>

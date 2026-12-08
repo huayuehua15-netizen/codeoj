@@ -50,7 +50,6 @@
                 <img v-if="userStore.avatar" class="avatar avatar-img" :src="userStore.avatar" alt="" aria-hidden="true" />
                 <span v-else class="avatar" aria-hidden="true">{{ (userStore.username || '?').slice(0, 1).toUpperCase() }}</span>
                 <span class="uname">{{ userStore.username }}</span>
-                <span v-if="userStore.isAdmin" class="role-chip">ADMIN</span>
                 <svg class="caret" viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M6 9 L12 15 L18 9" />
                 </svg>
@@ -386,18 +385,6 @@ async function handleLogout() {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.role-chip {
-  font-family: var(--oj-font-mono);
-  font-size: 8px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  color: var(--oj-primary);
-  background: var(--oj-primary-soft);
-  border: 1px solid var(--oj-info-border);
-  padding: 0 4px;
-  line-height: 15px;
-  border-radius: 3px;
-}
 .caret {
   color: var(--oj-gray-400);
 }
@@ -477,7 +464,6 @@ async function handleLogout() {
     display: none;
   }
   .uname,
-  .role-chip,
   .palette-kbd {
     display: none;
   }
