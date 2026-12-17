@@ -30,7 +30,14 @@ OUT_FILE="$TRUSTED/stdout"
 ERR_FILE="$TRUSTED/stderr"
 # setpriv 清除补充组并设置全部 uid/gid，no-new-privileges 防止 exec 后重新获得权限。
 # 内层 timeout 同样降权，能够对同 UID 的程序发信号，无需给 supervisor CAP_KILL。
-/usr/bin/time -f '%e %U %S %M' -o "$STAT_FILE" \
+#
+# 墙钟计时用 bash 内建 EPOCHREALTIME（微秒精度）在 time 调用前后各取一次。
+# 不能用 GNU time 的 %e：它固定两位小数，分辨率只有 10ms，
+# 短程序（A+B 实测 8~12ms）会被量化成 0.00 或 0.01，同一份代码两次提交
+# 一次 0ms 一次 10ms，<10ms 的耗时列完全失真；时限设紧时还会在 AC/TLE 之间抖动。
+# /usr/bin/time 只保留 %U %S %M 提供 CPU 与峰值内存诊断。
+T_START=$EPOCHREALTIME
+/usr/bin/time -f '%U %S %M' -o "$STAT_FILE" \
   setpriv --reuid="${PROGRAM_USER%:*}" --regid="${PROGRAM_USER#*:}" --clear-groups --no-new-privs \
   timeout -k 1s "$TIMEOUT_S" \
   /bin/bash -c '
@@ -41,10 +48,14 @@ ERR_FILE="$TRUSTED/stderr"
     exit "$code"
   ' codeoj-program "$@" < "$INPUT" > "$OUT_FILE" 2> "$ERR_FILE"
 EXIT_CODE=$?
+T_END=$EPOCHREALTIME
 [ -s "$STAT_FILE" ] || exit 70
-read -r WALL_S U_S S_S MAX_RSS_KB < <(tail -n 1 "$STAT_FILE")
-[[ "$WALL_S" =~ ^[0-9]+([.][0-9]+)?$ && "$U_S" =~ ^[0-9]+([.][0-9]+)?$ && "$S_S" =~ ^[0-9]+([.][0-9]+)?$ && "$MAX_RSS_KB" =~ ^[0-9]+$ ]] || exit 70
-TIME_MS=$(awk -v w="$WALL_S" 'BEGIN { printf "%.0f", w * 1000 }')
+read -r U_S S_S MAX_RSS_KB < <(tail -n 1 "$STAT_FILE")
+[[ "$U_S" =~ ^[0-9]+([.][0-9]+)?$ && "$S_S" =~ ^[0-9]+([.][0-9]+)?$ && "$MAX_RSS_KB" =~ ^[0-9]+$ ]] || exit 70
+# EPOCHREALTIME 是「秒.微秒」，两个浮点直接相减再取整到毫秒（四舍五入）。
+# awk 内部用 double，差值量级 1e-3~1e1 秒，远在 double 精度内。
+TIME_MS=$(awk -v a="$T_START" -v b="$T_END" 'BEGIN { printf "%d", (b - a) * 1000 + 0.5 }')
+[ "$TIME_MS" -ge 0 ] || TIME_MS=0
 CPU_MS=$(awk -v u="$U_S" -v s="$S_S" 'BEGIN { printf "%.0f", (u+s) * 1000 }')
 TRUNC=0
 OUT_SIZE=$(wc -c < "$OUT_FILE")
