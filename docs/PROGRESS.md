@@ -1587,3 +1587,83 @@ console 调试 + 无分号）AC 5/5；IO 题骨架模板代码 AC 2/2。本地�
 - 数据库：更新前备份 `/root/codeoj-backup-20261123-230936.sql`（43M）；执行 `20261122_problem_entry_function.sql`（已存在则跳过）和 `20261123_course_classroom.sql`（`join_code/deadline`、`course_member`）
 - 发布：重建 `oj-server`、`oj-web`，6 个容器全部 Up；前端资源 `index-B8ioTOPC.js`；公网首页与 JS 资源 200，`/api/problems` 返回 `code:0 total=52`，后端启动 8.95 秒
 - 发布窗口：后端重启约 10 秒 502，恢复后正常；回滚物料保留数据库备份与旧前端产物 `/tmp/web-dist-old-1795446580`
+
+## 31. 管理端数据对账：冗余计数自愈（2026-12-09）
+
+### 31.1 问题：冗余统计只增不减
+
+`problem.submit_count` / `accepted_count` 是为了列表页免去每次 `COUNT(*)` 聚合而做的冗余字段，由判题侧在结果写回时自增（`oj-judge` 的 `ResultWriter`：`submit_count = submit_count + 1`）。判题消息重投、租约超时后重判、消费者重启都会让同一条提交被执行两次，自增就多加一次；这类字段**没有任何回收路径**，一旦漂移不会自愈。
+
+线上实测已发生：全站 `SUM(problem.submit_count) = 102`，而 `submission` 实际 101 条；逐题看是 1 号题存 32 / 实 31，通过数存 28 / 实 27。列表页的通过率直接读这两个字段，漂移会让显示值与提交明细对不上。
+
+根因在评测链路（`oj-judge`），本次不动它；业务侧提供可重复执行的核对入口，并在漂移影响展示前把它暴露出来。
+
+### 31.2 方案：以提交明细为准的对账
+
+- `SubmissionMapper.findCounterDrift()`：`problem LEFT JOIN submission` 逐题聚合，`HAVING` 过滤出存值 ≠ 实际值的题目，只返回不一致行（正常情况零行，开销就是一次分组聚合）。
+- `SubmissionMapper.resyncProblemCounters(id)`：把单题的两个冗余字段整体重算为子查询结果——不是"存值减偏差"，后者在并发写入下会算错。
+- `CounterAuditService`：`audit(apply)` 统一入口，`apply=false` 纯读、`apply=true` 逐题重算。数据源永远是 `submission` 聚合，`problem` 只是被校正的副本，因此**幂等，可反复执行**。
+- 接口（`/api/admin/**`，ADMIN 守卫）：`GET /api/admin/counter-audit` 检查、`POST ?apply=true` 修正。拆成两个动词而不是一个带参 POST，让 HTTP 语义本身说明有无副作用。
+- 页面：管理台新增「数据对账」，三格概览（漂移题目 / 核对范围 / 本次结果）+ 逐题「存值 → 实际值」偏差表，修正前后都能看清改了哪几道题。
+
+### 31.3 验证
+
+- 后端编译通过；`CounterAuditServiceTest` 覆盖五种行为：只读不写库、逐题各修正一次、无漂移不发 UPDATE、偏差可为负（存值偏小同样算漂移）、聚合列被驱动映射成 `Integer` 时仍能读。
+- 线上端到端：`GET` 检出 1 题漂移（32→31、28→27）→ `POST` 修正 → 复查 `driftCount=0`。
+- 前端 `vue-tsc` 通过、单测 36/36、构建通过；`/admin/counter-audit` 深链返回 200，容器内 `CounterAuditView-*.js` 存在。
+
+### 31.4 发布
+
+- 发布窗口只重建 `oj-server` 与 `oj-web`（`--no-deps`，不动 `oj-judge` / 中间件）。
+- 回滚物料：`deploy-oj-server:backup-20261209b`、`deploy-oj-web:backup-20261209`、旧前端产物 `/root/web-dist.bak-20261209b`。
+
+## 32. 首页全站活跃度热力图 + 统计页 ECharts 瘦身（2026-12-10）
+
+### 32.1 首页缺"平台在活着"的证据
+
+排行榜只说明"谁分高"，不说明"最近还有人用"。答辩演示时首页第一屏如果只有静态文案和前三名，很容易被问"这平台有人在用吗"。个人中心早有提交热力图（`utils/heatmap.ts` 的 `buildHeatmapGrid`），但那是登录后的个人维度，访客看不到。
+
+缺的不是图形能力，而是**一个匿名可读的全站聚合数据源**。
+
+### 32.2 方案：把聚合挂在已有的匿名白名单下
+
+- `LeaderboardStatsMapper.activityByDay(days)`：`submission` 按 `DATE(created_at)` 分组，取 `COUNT(*)` 与 `SUM(status = 2)`，只返回有提交的日期。走的是 `created_at` 上的既有索引区间扫描。
+- `LeaderboardServiceImpl.activity(days)`：服务端按 `LocalDate` 补零成等长序列（缺的那天给 0），与 `/api/submissions/trend` 完全同形状——前端复用同一个 `buildHeatmapGrid`，不需要在前端猜缺失日期。
+- `LeaderboardController` 新增 `GET /api/leaderboard/activity?days=182`。**挂在 `/api/leaderboard` 下是刻意的**：它在 `SecurityConfig` 里是 `permitAll`，未登录访客打开首页就能看到平台热度；而 `/api/submissions/**` 是 `authenticated`，个人维度数据不该匿名可见。
+- `days` 在服务层夹取到 `1..366`（`MAX_ACTIVITY_DAYS`），与 `SubmissionTrendController.MAX_DAYS` 同量级，非法值不漏到 SQL。
+
+### 32.3 前端
+
+- `HomeView.vue`：在排行榜与公告之后插入「全站活跃度」区块，26 周 × 7 天的格子图 + 少/多图例 + 月份标尺。`v-if="siteGrid"` 且 `totalInRange > 0` 才渲染——**空白的半年网格比没有更让人怀疑平台是不是废了**，冷启动期直接不占位。
+- 与个人中心共用 `buildHeatmapGrid`，格子配色走 `--pulse-*` 变量，两级热力图视觉一致。
+- 数据请求并入 `Promise.allSettled`，活动度接口挂了不影响首页其他模块。
+
+### 32.4 统计页 ECharts 按需引入
+
+`StatisticsView.vue` 原来是 `import * as echarts from 'echarts'` 整包引入，把地图、树图、3D 等全塞进 bundle。改为 `echarts/core` + 显式 `echarts.use([...])`，只注册实际用到的四种图（饼/柱/折线/雷达）与四个组件（Title/Tooltip/Legend/Grid/Radar）+ `CanvasRenderer`。
+
+- `vendor-echarts` 从 1.1 MB（gzip 378 kB）降到 **566.61 kB（gzip 193.74 kB）**，gzip 侧减半。
+- 实例管理改为 `getInstanceByDom(dom) ?? init(dom)`：`onMounted` 重入或 HMR 时不会在同一个 DOM 上重复 init 报警告。
+- 三个图表实例（状态分布/提交趋势/能力覆盖）各自持有引用，`onUnmounted` 统一 `dispose`。
+
+### 32.5 验证与发布
+
+- 后端：`LeaderboardActivityTest` 覆盖四种行为——只取有提交日期、按 LocalDate 补零成等长、`days` 上下界夹取、空表返回全 0 序列。`mvn package` 通过。
+- 接口实测：`?days=182` 返回等长序列（首日 2026-06-12）；`?days=0` 得单日；`?days=99999` 从 2025-12-10 起（服务端夹到 366）；`?days=abc` 返回 `{"code":40000,"message":"参数 days 格式错误"}`。
+- 前端：`vue-tsc` 通过、`npm test` 36/36、`node scripts/build.mjs` 构建通过。
+- 发布：本地构建前端 → 上传 `deploy/web-dist`（旧产物备份 `/root/web-dist.bak-20261210-000910`）→ `docker compose up -d --build --no-deps oj-server oj-web`。只重建这两个容器，`oj-judge` 与中间件未动。
+- 线上确认：6 个容器全部 Up；`Started OjServerApplication in 9.476 seconds` 无 ERROR；首页 `index.html` 引用的 8 个资源全 200；容器内 `HomeView-*.js` 含「全站活跃度」「近 26 周」、`HomeView-*.css` 含 `pulse-cell`，确认新产物已生效。
+- 回滚物料：`/root/backup-lead-20261210-000718`（8 个源文件原件）、`deploy-oj-server:backup-20261210`、`deploy-oj-web:backup-20261210`、`/root/web-dist.bak-20261210-000910`。
+
+### 32.6 色阶自适应：修掉上线后才暴露的"整块纯色"
+
+首次上线后截图复核，热力图右半区糊成一整块深蓝——上线前用构造数据自测没发现，因为假数据是均匀的。
+
+- 根因：`levelOf` 里的阈值 `[1, 3, 6]` 是**个人维度**的刻度（一个人一天做 7 题算高产）。搬到全站聚合后，一天几十次提交才是常态，`?days=182` 的实测活跃日提交量为 min 2 / 中位数 11 / p75 15 / p90 17 / max 94，41 个活跃日（60 个里的 68%）被压进档 4。
+- 改法：阈值不再写死，按当前数据集的分位数动态切档。
+  - `heatmap.ts` 抽出 `PERSONAL_THRESHOLDS = [1, 3, 6]` 作默认值；`levelOf(count, thresholds)` 改成接受阈值；新增 `quantileThresholds(counts): number[]` 取 20/40/60 分位作三档分界，并强制严格递增（`Math.max(out[i - 1] + 1, raw[i])`），避免数据高度集中时三档挤成同一档导致全图同色；空数据回落到 `PERSONAL_THRESHOLDS`。
+  - `buildHeatmapGrid(end, data, weeks = 26, thresholds = PERSONAL_THRESHOLDS)` 增加第 4 个可选参数，**默认行为不变**，个人中心 `ProfileView.vue` 不传即沿用旧刻度——个人页一天 7 题就是高产，那个刻度是对的，不动。
+  - `HomeView.vue` 改为 `buildHeatmapGrid(new Date(), pulse.value, 26, quantileThresholds(pulse.value.map((d) => d.total)))`。
+- 效果：档位分布从 `{lvl0:129, lvl2:9, lvl3:10, lvl4:41}` 变为 `{lvl0:129, lvl1:15, lvl2:10, lvl3:13, lvl4:22}`，四档全部有值，层次肉眼可辨。
+- 测试：`heatmap.test.ts` 补 4 个用例——全站量级能分出 ≥3 档、同一批数据用个人刻度会挤在档 4（反证问题真实存在）、数据高度集中时阈值仍严格递增、空数据回落默认。`npm test` 40/40 通过。
+- 发布：仅重建 `oj-web`（`--no-deps`），后端与判题未动。回滚物料 `/root/web-dist.bak-20261210-0030`、`deploy-oj-web:backup-20261210b`。

@@ -15,7 +15,7 @@
 | 判题引擎 | C/C++/Java/Python3/JavaScript 编译或解释执行，逐用例比对、Fail-Fast、结果汇总 |
 | 模式 | real 默认；mock 仅显式联调；local/未知模式返回 SYSTEM_ERROR |
 | 空用例/越界配置 | 拒绝产生 AC，返回 SYSTEM_ERROR |
-| 时间 | timeUsedMs 为程序墙钟时间，CPU 时间仅诊断 |
+| 时间 | timeUsedMs 为程序墙钟时间，CPU 时间仅诊断；墙钟由 `EPOCHREALTIME` 微秒打点（不用 GNU time `%e`，其分辨率仅 10ms） |
 | 统计 | root supervisor 保存可信统计；编译器/用户程序/timeout 降权为非 root |
 | 文件隔离 | 每次租约独占目录；每用例只读目录；产物校验拒绝链接 |
 | 消息恢复 | QUEUING 持久记录周期补发；过期租约恢复；失败释放后重投 |
