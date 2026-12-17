@@ -13,6 +13,7 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ZSetOperations;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -39,6 +40,9 @@ import java.util.stream.Collectors;
 public class LeaderboardServiceImpl implements LeaderboardService {
 
     private static final Logger log = LoggerFactory.getLogger(LeaderboardServiceImpl.class);
+
+    /** 活跃度热力图回溯上限，与 SubmissionTrendController.MAX_DAYS 同量级 */
+    private static final int MAX_ACTIVITY_DAYS = 366;
 
     private final StringRedisTemplate redis;
     private final UserMapper userMapper;
@@ -223,5 +227,42 @@ public class LeaderboardServiceImpl implements LeaderboardService {
         // AC 时更新排行（论文 5.6）：ZINCRBY oj:leaderboard:ac
         redis.opsForZSet().incrementScore(RedisKeys.LEADERBOARD_AC, String.valueOf(userId), 1);
         log.debug("leaderboard incr, userId={}", userId);
+    }
+
+    /**
+     * 全站近 days 天提交活跃度（首页活跃度热力图）。
+     *
+     * <p>口径与个人趋势接口完全一致：只取有提交的日期，再按 LocalDate 补零成等长序列，
+     * 前端 {@code buildHeatmapGrid} 无需再猜缺失日期。
+     *
+     * <p>上限 {@link #MAX_ACTIVITY_DAYS} 与 {@code SubmissionTrendController.MAX_DAYS}
+     * 同量级：热力图最多展示 26 周（182 天），366 已够一年视图。
+     */
+    @Override
+    public List<Map<String, Object>> activity(int days) {
+        int span = Math.max(1, Math.min(days, MAX_ACTIVITY_DAYS));
+        List<LeaderboardStatsMapper.ActivityRow> rows = statsMapper.activityByDay(span);
+
+        Map<String, LeaderboardStatsMapper.ActivityRow> byDate = new HashMap<>();
+        for (LeaderboardStatsMapper.ActivityRow row : rows) {
+            Object date = row.getDate();
+            if (date == null) {
+                continue;
+            }
+            byDate.put(date.toString(), row);
+        }
+
+        List<Map<String, Object>> series = new ArrayList<>(span);
+        LocalDate today = LocalDate.now();
+        for (int i = span - 1; i >= 0; i--) {
+            String key = today.minusDays(i).toString();
+            LeaderboardStatsMapper.ActivityRow hit = byDate.get(key);
+            Map<String, Object> point = new HashMap<>(4);
+            point.put("date", key);
+            point.put("total", hit != null && hit.getTotal() != null ? hit.getTotal() : 0L);
+            point.put("accepted", hit != null && hit.getAccepted() != null ? hit.getAccepted() : 0L);
+            series.add(point);
+        }
+        return series;
     }
 }

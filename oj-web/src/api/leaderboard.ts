@@ -31,3 +31,16 @@ export function getLeaderboard(params: { page: number; size: number }) {
     { params },
   )
 }
+
+/**
+ * 全站活跃度（首页热力图）。
+ *
+ * 返回形状与个人趋势 {@code /api/submissions/trend} 完全一致，因此可以直接喂给
+ * {@code utils/heatmap.ts} 的 {@code buildHeatmapGrid}。挂 `/api/leaderboard`
+ * 是因为它在 SecurityConfig 里匿名可读——未登录访客也该看到平台有没有人在做题。
+ */
+export function getSiteActivity(days = 182) {
+  return http.get<never, { date: string; total: number; accepted: number }[]>(
+    `/api/leaderboard/activity?days=${days}`,
+  )
+}

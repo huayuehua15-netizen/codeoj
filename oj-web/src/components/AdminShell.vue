@@ -54,6 +54,7 @@ const NAV = [
   { to: '/admin/courses', label: '班级作业' },
   { to: '/admin/users', label: '用户管理' },
   { to: '/admin/queue', label: '队列监控' },
+  { to: '/admin/counter-audit', label: '数据对账' },
 ]
 
 function isActive(to: string) {

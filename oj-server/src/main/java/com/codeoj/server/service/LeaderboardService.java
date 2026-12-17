@@ -12,4 +12,14 @@ public interface LeaderboardService {
 
     /** AC 时更新排行（oj-judge 调用同名逻辑，此处供对账任务使用） */
     void incr(Long userId);
+
+    /**
+     * 全站近 days 天提交活跃度（首页活跃度热力图）。
+     *
+     * <p>返回等长日序列（无提交的日期补 0），形状与个人趋势接口
+     * {@code GET /api/submissions/trend} 一致，前端可直接复用
+     * {@code buildHeatmapGrid}。走 {@code /api/leaderboard/**} 的匿名白名单，
+     * 因此只做全站聚合、不回传任何用户维度信息。
+     */
+    java.util.List<java.util.Map<String, Object>> activity(int days);
 }

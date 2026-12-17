@@ -56,6 +56,7 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { pageProblems } from '@/api/problem'
 import { DIFFICULTY_MAP } from '@/utils/status'
+import { useUserStore } from '@/stores/user'
 
 interface PaletteItem {
   key: string
@@ -66,6 +67,7 @@ interface PaletteItem {
 }
 
 const router = useRouter()
+const userStore = useUserStore()
 const open = ref(false)
 const query = ref('')
 const inputEl = ref<HTMLInputElement>()
@@ -84,6 +86,16 @@ const pageItems: PaletteItem[] = [
   { key: 'p-settings', label: '账号设置', to: '/settings', hint: '登录' },
 ]
 
+/** 管理端入口：仅管理员可见。之前只有主导航下拉有，命令面板搜不到，属于入口不一致 */
+const adminItems: PaletteItem[] = [
+  { key: 'a-problems', label: '题目管理', to: '/admin/problems', hint: '管理' },
+  { key: 'a-contests', label: '竞赛管理', to: '/admin/contests', hint: '管理' },
+  { key: 'a-courses', label: '班级作业', to: '/admin/courses', hint: '管理' },
+  { key: 'a-users', label: '用户管理', to: '/admin/users', hint: '管理' },
+  { key: 'a-queue', label: '队列监控', to: '/admin/queue', hint: '管理' },
+  { key: 'a-audit', label: '数据对账', to: '/admin/counter-audit', hint: '管理' },
+]
+
 const problems = ref<PaletteItem[]>([])
 const searching = ref(false)
 let searchTimer: ReturnType<typeof setTimeout> | null = null
@@ -100,12 +112,13 @@ const visibleItems = computed<PaletteItem[]>(() => {
     return [{ key: 'direct', label: `跳转到题目`, to: `/problems/${directId.value}`, pid: directId.value, hint: '编号直达' }]
   }
   if (query.value.trim()) return problems.value
-  return pageItems
+  return userStore.isAdmin ? [...pageItems, ...adminItems] : pageItems
 })
 
 const groupLabel = computed(() => {
   if (directId.value) return '直达'
-  return query.value.trim() ? '题目' : '页面'
+  if (query.value.trim()) return '题目'
+  return userStore.isAdmin ? '页面 / 管理' : '页面'
 })
 
 function openPalette() {

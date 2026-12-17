@@ -99,6 +99,48 @@
       </div>
     </section>
 
+    <!-- 全站活跃度：热力几何，与个人中心同源（utils/heatmap.ts） -->
+    <section v-if="siteGrid" class="pulse" aria-label="全站活跃度">
+      <div class="pulse-head">
+        <div>
+          <h2 class="pulse-title">全站活跃度</h2>
+          <p class="pulse-sub">
+            近半年共 <b class="tabular">{{ siteGrid.totalInRange }}</b> 次提交，
+            <b class="tabular">{{ siteGrid.activeDays }}</b> 天有人做题。
+          </p>
+        </div>
+        <p class="pulse-legend" aria-hidden="true">
+          <span>少</span>
+          <span class="lv lv-0" /><span class="lv lv-1" /><span class="lv lv-2" /><span class="lv lv-3" /><span class="lv lv-4" />
+          <span>多</span>
+        </p>
+      </div>
+
+      <div class="pulse-scroll">
+        <div class="pulse-map" role="img" aria-label="近 26 周全站提交热力图">
+          <div class="pulse-months" :style="siteGridStyle">
+            <span
+              v-for="(m, i) in siteGrid.monthLabels"
+              :key="i"
+              class="pulse-month"
+              :style="{ gridColumnStart: m.column + 1 }"
+            >{{ m.label }}</span>
+          </div>
+          <div class="pulse-grid" :style="siteGridStyle">
+            <div v-for="(col, ci) in siteGrid.columns" :key="ci" class="pulse-col">
+              <span
+                v-for="cell in col"
+                :key="cell.date"
+                class="pulse-cell"
+                :class="`lv-${cell.level}`"
+                :title="`${cell.date} · ${cell.count} 次提交`"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section class="features" aria-label="平台能力">
       <article v-for="f in FEATURES" :key="f.title" class="feature">
         <h3 class="feature-title">{{ f.title }}</h3>
@@ -110,12 +152,13 @@
 
 <script setup lang="ts">
 // 平台首页（落地页）：公开数据并行拉取，失败降级为空态。
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { getProblemOverview, pageProblems, type Problem } from '@/api/problem'
-import { getLeaderboard } from '@/api/leaderboard'
+import { getLeaderboard, getSiteActivity } from '@/api/leaderboard'
 import { listAnnouncements, type AnnouncementItem } from '@/api/announcement'
 import { formatDateTime } from '@/utils/datetime'
 import { DIFFICULTY_MAP } from '@/utils/status'
+import { buildHeatmapGrid, quantileThresholds, type HeatmapGrid } from '@/utils/heatmap'
 
 const stats = reactive<{
   totalProblems?: number
@@ -127,6 +170,13 @@ const stats = reactive<{
 const announcements = ref<AnnouncementItem[]>([])
 const problems = ref<Problem[]>([])
 const topFive = ref<{ rank: number; userId: number; username?: string; avatar?: string | null; acCount: number }[]>([])
+
+/** 全站活跃度热力图；拉取失败就整块不渲染，不让空网格占位 */
+const siteGrid = ref<HeatmapGrid>()
+const siteGridStyle = computed(() => ({
+  gridTemplateColumns: `repeat(${siteGrid.value?.columns.length ?? 0}, var(--pulse-cell))`,
+  columnGap: 'var(--pulse-gap)',
+}))
 
 /** 能力卡：内联 SVG 图标（stroke 继承 currentColor） */
 const FEATURES = [
@@ -164,11 +214,12 @@ function formatCount(n?: number) {
 }
 
 onMounted(async () => {
-  const [overview, board, anns, list] = await Promise.allSettled([
+  const [overview, board, anns, list, pulse] = await Promise.allSettled([
     getProblemOverview(),
     getLeaderboard({ page: 1, size: 5 }),
     listAnnouncements(),
     pageProblems({ page: 1, size: 4 }),
+    getSiteActivity(182),
   ])
   if (overview.status === 'fulfilled') {
     stats.totalProblems = overview.value.totalProblems
@@ -181,6 +232,14 @@ onMounted(async () => {
   }
   if (anns.status === 'fulfilled') announcements.value = (anns.value || []).slice(0, 3)
   if (list.status === 'fulfilled') problems.value = (list.value.records || []).slice(0, 4)
+  // 活跃度为 0 时不渲染：空白的半年网格比没有更让人怀疑平台是不是废了
+  if (pulse.status === 'fulfilled' && (pulse.value || []).length) {
+    // 全站量级远大于个人（一天几十次提交是常态），色阶按当期分布自适应，
+    // 否则所有格子都会落到最高档，图变成一坨纯色看不出起伏
+    const levels = quantileThresholds(pulse.value.map((d) => d.total))
+    const grid = buildHeatmapGrid(new Date(), pulse.value, 26, levels)
+    if (grid.totalInRange > 0) siteGrid.value = grid
+  }
 })
 </script>
 
@@ -748,6 +807,94 @@ onMounted(async () => {
   font-size: 8px;
   color: var(--oj-text-weak);
 }
+
+/* ---------- 全站活跃度 ---------- */
+.pulse {
+  margin-top: 34px;
+  padding-top: 22px;
+  border-top: 1px solid var(--oj-border);
+}
+.pulse-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.pulse-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.pulse-sub {
+  margin: 5px 0 0;
+  font-size: 11px;
+  color: var(--oj-text-sub);
+}
+.pulse-sub b {
+  color: var(--oj-text);
+  font-weight: 650;
+}
+.pulse-legend {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin: 0;
+  font-family: var(--oj-font-mono);
+  font-size: 9px;
+  color: var(--oj-text-weak);
+}
+.pulse-legend .lv {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+}
+.pulse-legend .lv:first-of-type {
+  margin-left: 4px;
+}
+.pulse-scroll {
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+.pulse-map {
+  min-width: 620px;
+  --pulse-cell: 11px;
+  --pulse-gap: 3px;
+}
+.pulse-months {
+  display: grid;
+  height: 13px;
+  font-family: var(--oj-font-mono);
+  font-size: 9px;
+  color: var(--oj-text-weak);
+  white-space: nowrap;
+}
+.pulse-grid {
+  display: grid;
+}
+.pulse-col {
+  display: grid;
+  grid-template-rows: repeat(7, var(--pulse-cell));
+  row-gap: var(--pulse-gap);
+  width: var(--pulse-cell);
+}
+.pulse-cell {
+  width: var(--pulse-cell);
+  height: var(--pulse-cell);
+  border-radius: 2px;
+}
+.pulse-cell.lv-0,
+.pulse-legend .lv-0 { background: var(--oj-heat-0); }
+.pulse-cell.lv-1,
+.pulse-legend .lv-1 { background: var(--oj-heat-1); }
+.pulse-cell.lv-2,
+.pulse-legend .lv-2 { background: var(--oj-heat-2); }
+.pulse-cell.lv-3,
+.pulse-legend .lv-3 { background: var(--oj-heat-3); }
+.pulse-cell.lv-4,
+.pulse-legend .lv-4 { background: var(--oj-heat-4); }
 
 /* ---------- 能力 ---------- */
 .features {

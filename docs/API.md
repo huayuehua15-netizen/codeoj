@@ -490,6 +490,26 @@ Query 参数：`page`（默认 1，最小 1）、`size`（默认 20，限制在 
 
 ---
 
+### 5.2 全站活跃度 `GET /api/leaderboard/activity`（公开）
+
+首页热力图的数据源。Query 参数：`days`（默认 182，夹取到 1–366）。
+
+与 §4.4a 个人趋势接口的区别：那个带 `user_id` 条件、需要登录；这里是全站聚合，挂在
+`/api/leaderboard` 的匿名白名单下，未登录访客也能看到平台最近有没有人在做题。
+
+响应 `data` 为等长日序列（无提交的日期补 0，与 §4.4a 同形状，前端复用同一个格子构建函数）：
+
+```json
+[
+  { "date": "2026-12-07", "total": 34, "accepted": 21 },
+  { "date": "2026-12-08", "total": 0, "accepted": 0 }
+]
+```
+
+> 只做聚合，不回传任何用户维度信息；`days` 上限 366 与 §4.4a 同量级。
+
+---
+
 ## 6. 管理端 `/api/admin`（管理员）
 
 ### 6.1 判题队列状态 `GET /api/admin/queue`
@@ -501,6 +521,33 @@ Query 参数：`page`（默认 1，最小 1）、`size`（默认 20，限制在 
 ```
 
 `backlog` 为 RabbitMQ `oj.judge.queue` 积压量（Redis 缓存 30s，命中缓存时返回的是上一次探询结果）；`judgeInstances` 为在线判题实例数——oj-judge 每 20s 向 Redis 写心跳键（TTL 30s，掉线自动消失），`--scale oj-judge=4` 扩容后自动可见；`queriedAt` 为本次查询时刻（§0.1 格式），与 `backlog` 的缓存时间解耦，避免误读为"积压量的采集时间"。
+
+### 6.1b 冗余计数对账 `/api/admin/counter-audit`
+
+| 方法 | 路径 | 副作用 | 说明 |
+| --- | --- | --- | --- |
+| GET | `/api/admin/counter-audit` | 只读 | 检查 `problem.submit_count/accepted_count` 与提交明细是否一致 |
+| POST | `/api/admin/counter-audit?apply=true` | 写库 | 按提交明细重算漂移题目的两个冗余计数（幂等） |
+
+响应 `data`（CounterAuditVO）：
+
+```json
+{
+  "rows": [
+    { "problemId": 1, "title": "A+B Problem",
+      "storedSubmit": 32, "storedAccepted": 28,
+      "actualSubmit": 31, "actualAccepted": 27,
+      "submitDelta": 1, "acceptedDelta": 1 }
+  ],
+  "driftCount": 1,
+  "totalProblems": 52,
+  "applied": false
+}
+```
+
+`rows` 只含**不一致**的题目，`submitDelta = storedSubmit - actualSubmit`（正数=多算，负数=少算）。`applied` 区分本次是否写库，前端据此区分"检查"与"修复"。
+
+为什么需要它：这两个字段是判题侧写回的冗余统计，靠 `submit_count = submit_count + 1` 自增。判题消息重投、租约超时后重判都会让同一条提交被执行两次，自增只加不减、不会自愈，列表页的通过率就会与实际明细对不上。修正口径永远是 submission 的真实聚合，`problem` 只是被校正的副本，因此可重复执行。判题链路的根因不在本接口处理范围。
 
 ### 6.2 课程班级 `/api/admin/courses`（管理员）
 

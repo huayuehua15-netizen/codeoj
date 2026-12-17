@@ -86,4 +86,7 @@ oj:
 
 logging:
   level:
-    com.codeoj: debug
+    # 生产环境用 info：debug 会把 MyBatis 的每条 SQL 与结果集全打出来，
+    # 单次判题轮询就能刷满几百行，既占磁盘也拖慢控制台。
+    # 本地排查时用 -Dlogging.level.com.codeoj=debug 临时覆盖，不要改这个文件。
+    com.codeoj: ${OJ_LOG_LEVEL:info}

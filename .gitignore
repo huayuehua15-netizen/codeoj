@@ -49,3 +49,14 @@ __pycache__/
 judge-tests/perf/perf-users.csv
 judge-tests/perf/perf-problems.json
 judge-tests/perf/perf-report-*.json
+
+# ===== 答辩/汇报物料（本地产物，不入库）=====
+CodeOJ-答辩讲稿.docx
+CodeOJ-项目答辩.pptx
+毕业大作业*.docx
+ppt-assets/
+ppt-build/
+docs/video/
+dist-package/
+oj-web/dist.tar.gz
+oj-web/pnpm-lock.yaml

@@ -71,6 +71,43 @@ public interface LeaderboardStatsMapper extends BaseMapper<Submission> {
     OverviewRow overview();
 
     /**
+     * 全站每日提交/通过数（首页活跃度热力图）。
+     *
+     * <p>与 {@code SubmissionMapper.trendByUser} 的区别：那个带 {@code user_id} 条件、
+     * 走 {@code authenticated}，属于个人维度；这里是全站聚合，走 {@code /api/leaderboard/**}
+     * 的 permitAll 白名单，未登录访客也能看到平台是否有活人。
+     *
+     * <p>只返回有提交的日期，补零由服务层负责（与个人趋势接口口径一致）。
+     */
+    @Select("SELECT DATE(s.created_at) AS date, COUNT(*) AS total, "
+            + "       SUM(s.status = 2) AS accepted "
+            + "  FROM submission s "
+            + " WHERE s.created_at >= DATE_SUB(CURDATE(), INTERVAL #{days} DAY) "
+            + " GROUP BY DATE(s.created_at) ORDER BY DATE(s.created_at)")
+    List<ActivityRow> activityByDay(@Param("days") int days);
+
+    /**
+     * 全站每日活跃行。
+     */
+    class ActivityRow {
+        private java.sql.Date date;
+        private Long total;
+        private Long accepted;
+
+        public java.sql.Date getDate() {
+            return date;
+        }
+
+        public Long getTotal() {
+            return total;
+        }
+
+        public Long getAccepted() {
+            return accepted;
+        }
+    }
+
+    /**
      * 用户提交统计行。
      */
     class UserSubmitStat {

@@ -7,6 +7,7 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Update;
 
 import java.util.List;
 import java.util.Map;
@@ -187,4 +188,44 @@ public interface SubmissionMapper extends BaseMapper<Submission>, SubmissionLeas
             "  FROM submission WHERE user_id = #{userId} " +
             " GROUP BY problem_id")
     List<Map<String, Object>> myProblemStatusByUser(@Param("userId") Long userId);
+
+    /**
+     * 题目冗余计数对账（管理端运维）：把 problem.submit_count / accepted_count
+     * 与实际 submission 聚合逐题比对，只返回**不一致**的行。
+     *
+     * <p>为什么需要：这两个字段由判题侧写回，靠 `submit_count = submit_count + 1`
+     * 自增（oj-judge 的 ResultWriter）。判题消息重投、租约超时后重判、消费者
+     * 重启都会让同一条提交被执行两次，自增就多加一次——计数只增不减，一旦漂移
+     * 不会自愈。列表页的"通过率"直接读这两个字段，漂移会让显示值与提交明细
+     * 对不上（例如显示 32 次提交，实际只有 31 条记录）。
+     *
+     * <p>口径与列表页一致：submit 计全部提交，accepted 只计 status=2。
+     * LEFT JOIN 保证零提交的题目也算进来（存值非 0 时同样属于漂移）。
+     */
+    @Select("SELECT p.id AS problemId, p.title AS title, "
+            + "       p.submit_count AS storedSubmit, p.accepted_count AS storedAccepted, "
+            + "       COUNT(s.id) AS actualSubmit, "
+            + "       COALESCE(SUM(s.status = 2), 0) AS actualAccepted "
+            + "  FROM problem p "
+            + "  LEFT JOIN submission s ON s.problem_id = p.id "
+            + " GROUP BY p.id, p.title, p.submit_count, p.accepted_count "
+            + "HAVING storedSubmit <> actualSubmit OR storedAccepted <> actualAccepted "
+            + " ORDER BY p.id")
+    List<Map<String, Object>> findCounterDrift();
+
+    /**
+     * 按实际提交重算单题冗余计数。返回受影响行数（0 表示无需修正）。
+     */
+    @Update("UPDATE problem p SET "
+            + "  p.submit_count = (SELECT COUNT(*) FROM submission s WHERE s.problem_id = p.id), "
+            + "  p.accepted_count = (SELECT COUNT(*) FROM submission s "
+            + "                       WHERE s.problem_id = p.id AND s.status = 2) "
+            + "WHERE p.id = #{problemId}")
+    int resyncProblemCounters(@Param("problemId") Long problemId);
+
+    /**
+     * 题目总数（对账范围展示用）。
+     */
+    @Select("SELECT COUNT(*) FROM problem")
+    int countAllProblems();
 }

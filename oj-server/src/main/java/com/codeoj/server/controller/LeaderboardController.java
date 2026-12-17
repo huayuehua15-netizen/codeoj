@@ -34,4 +34,20 @@ public class LeaderboardController {
                                  @RequestParam(name = "size", defaultValue = "20") long size) {
         return R.ok(leaderboardService.page(page, size));
     }
+
+    /**
+     * 全站活跃度（首页热力图，API.md §4.7b）。
+     *
+     * <p>挂在 {@code /api/leaderboard} 下而不是 {@code /api/submissions} 下是有意的：
+     * 前者在 {@code SecurityConfig} 里是 permitAll，未登录访客打开首页就能看到平台
+     * 最近有没有人做题；后者是 authenticated，个人维度数据不该匿名可见。
+     *
+     * <p>天数在服务层夹取（1..366），与个人趋势接口 {@code /api/submissions/trend}
+     * 保持同一口径，前端才能复用同一个 {@code buildHeatmapGrid}。
+     */
+    @GetMapping("/activity")
+    public R<java.util.List<java.util.Map<String, Object>>> activity(
+            @RequestParam(name = "days", defaultValue = "182") int days) {
+        return R.ok(leaderboardService.activity(days));
+    }
 }

@@ -32,6 +32,7 @@
                 <el-dropdown-item command="/admin/courses">班级作业</el-dropdown-item>
                 <el-dropdown-item command="/admin/users">用户管理</el-dropdown-item>
                 <el-dropdown-item command="/admin/queue">队列监控</el-dropdown-item>
+                <el-dropdown-item command="/admin/counter-audit">数据对账</el-dropdown-item>
               </el-dropdown-menu>
             </template>
           </el-dropdown>

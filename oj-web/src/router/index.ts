@@ -162,6 +162,12 @@ const router = createRouter({
           component: () => import('@/views/admin/QueueMonitorView.vue'),
           meta: { title: '队列监控', requiresAuth: true, requiresAdmin: true },
         },
+        {
+          path: 'admin/counter-audit',
+          name: 'admin-counter-audit',
+          component: () => import('@/views/admin/CounterAuditView.vue'),
+          meta: { title: '数据对账', requiresAuth: true, requiresAdmin: true },
+        },
         // 404 兜底放在 MainLayout 里：静默重定向会让用户以为"链接点对了但页面坏了"，
         // 给出可读的提示并提供返回入口更符合预期。
         {
