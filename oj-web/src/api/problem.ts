@@ -18,7 +18,17 @@ export interface Problem {
   enabled: boolean
 }
 
-export function pageProblems(params: { keyword?: string; difficulty?: number; tag?: string; page: number; size: number }) {
+/** 我的进度筛选（API.md v1.12）：ac=通过过，attempted=做过未通过，todo=完全没碰过 */
+export type ProblemProgress = 'ac' | 'attempted' | 'todo'
+
+export function pageProblems(params: {
+  keyword?: string
+  difficulty?: number
+  tag?: string
+  progress?: ProblemProgress
+  page: number
+  size: number
+}) {
   return http.get<never, { records: Problem[]; total: number }>('/api/problems', { params })
 }
 

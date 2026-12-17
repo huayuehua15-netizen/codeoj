@@ -20,7 +20,7 @@
     </router-link>
 
     <section class="index-panel" aria-label="题目列表">
-      <div class="filter-bar">
+      <div class="filter-bar" :class="{ 'with-progress': userStore.isLoggedIn }">
         <div class="search-wrap">
           <el-input
             id="problem-search"
@@ -64,6 +64,21 @@
         >
           <el-option v-for="t in tagOptions" :key="t" :label="t" :value="t" />
         </el-select>
+
+        <!-- 我的进度：登录后才有意义，未登录不占位（避免点了没反应） -->
+        <div v-if="userStore.isLoggedIn" class="progress-filter" role="group" aria-label="按我的进度筛选">
+          <button
+            v-for="opt in progressOptions"
+            :key="opt.value"
+            type="button"
+            class="progress-item"
+            :class="{ active: progress === opt.value }"
+            :aria-pressed="progress === opt.value"
+            @click="pickProgress(opt.value)"
+          >
+            {{ opt.label }}
+          </button>
+        </div>
 
         <button type="button" class="search-btn" @click="search">检索</button>
       </div>
@@ -133,7 +148,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { getProblemOverview, pageProblems, type Problem } from '@/api/problem'
+import { getProblemOverview, pageProblems, type Problem, type ProblemProgress } from '@/api/problem'
 import { getLeaderboard } from '@/api/leaderboard'
 import { getMyStatusMap } from '@/api/submission'
 import { listAnnouncements, type AnnouncementItem } from '@/api/announcement'
@@ -149,6 +164,7 @@ const keyword = ref('')
 const tag = ref('')
 const tagOptions = ref<string[]>([])
 const difficulty = ref<number | undefined>()
+const progress = ref<ProblemProgress | undefined>()
 const page = ref(1)
 const size = ref(10)
 const total = ref(0)
@@ -159,10 +175,12 @@ function readQuery() {
   const kw = route.query.keyword
   const tg = route.query.tag
   const diff = Number(route.query.difficulty)
+  const pg = route.query.progress
   const p = Number(route.query.page)
   keyword.value = typeof kw === 'string' ? kw : ''
   tag.value = typeof tg === 'string' ? tg : ''
   difficulty.value = diff === 1 || diff === 2 || diff === 3 ? diff : undefined
+  progress.value = pg === 'ac' || pg === 'attempted' || pg === 'todo' ? pg : undefined
   page.value = Number.isInteger(p) && p >= 1 ? Math.min(p, 1000) : 1
 }
 
@@ -200,7 +218,16 @@ const difficultyOptions: { label: string; value: number | undefined }[] = [
   { label: '困难', value: 3 },
 ]
 
-const hasFilter = computed(() => !!keyword.value || !!tag.value || difficulty.value !== undefined)
+/** 我的进度筛选项：与后端 progress 参数一一对应（API.md v1.12） */
+const progressOptions: { label: string; value: ProblemProgress | undefined }[] = [
+  { label: '全部', value: undefined },
+  { label: '已通过', value: 'ac' },
+  { label: '待攻克', value: 'attempted' },
+  { label: '未开始', value: 'todo' },
+]
+
+const hasFilter = computed(() =>
+  !!keyword.value || !!tag.value || difficulty.value !== undefined || progress.value !== undefined)
 
 function passRate(row: Problem) {
   if (!row.submitCount) return 0
@@ -229,10 +256,17 @@ function pickDifficulty(value: number | undefined) {
   search()
 }
 
+function pickProgress(value: ProblemProgress | undefined) {
+  if (progress.value === value) return
+  progress.value = value
+  search()
+}
+
 function resetFilter() {
   keyword.value = ''
   tag.value = ''
   difficulty.value = undefined
+  progress.value = undefined
   search()
 }
 
@@ -249,6 +283,7 @@ async function load() {
       keyword: keyword.value || undefined,
       difficulty: difficulty.value,
       tag: tag.value || undefined,
+      progress: progress.value,
       page: page.value,
       size: size.value,
     })
@@ -296,6 +331,7 @@ function querySnapshot() {
     keyword: keyword.value || undefined,
     tag: tag.value || undefined,
     difficulty: difficulty.value ?? undefined,
+    progress: progress.value ?? undefined,
     page: page.value > 1 ? page.value : undefined,
   }
 }
@@ -304,7 +340,7 @@ function querySnapshot() {
  * 筛选/页码 → URL（replace 不进历史栈）：
  * 刷新不丢筛选，「中等 + 动态规划 第 3 页」可以直接发给别人打开还原。
  */
-watch([keyword, tag, difficulty, page], () => {
+watch([keyword, tag, difficulty, progress, page], () => {
   if (sameAsQuery(querySnapshot())) return
   router.replace({ query: querySnapshot() })
 })
@@ -316,6 +352,7 @@ function sameAsQuery(next: ReturnType<typeof querySnapshot>) {
     String(current.keyword ?? '') === (next.keyword ?? '') &&
     String(current.tag ?? '') === (next.tag ?? '') &&
     String(current.difficulty ?? '') === String(next.difficulty ?? '') &&
+    String(current.progress ?? '') === (next.progress ?? '') &&
     Number(current.page ?? 1) === (next.page ?? 1)
   )
 }
@@ -447,12 +484,16 @@ watch(() => userStore.isLoggedIn, loadMyStatus)
 
 .filter-bar {
   display: grid;
-  grid-template-columns: minmax(220px, 1fr) auto 156px 64px;
+  grid-template-columns: minmax(180px, 1fr) auto 140px 64px;
   gap: 10px;
   align-items: center;
   padding: 12px 16px;
   background: var(--oj-gray-50);
   border-bottom: 1px solid var(--oj-border);
+}
+/* 登录后多一列"我的进度"（未登录时该控件不渲染，列数同步收回） */
+.filter-bar.with-progress {
+  grid-template-columns: minmax(180px, 1fr) auto 140px auto 64px;
 }
 .search-wrap {
   min-width: 0;
@@ -520,6 +561,39 @@ watch(() => userStore.isLoggedIn, loadMyStatus)
 .dot-1 { background: var(--oj-success); }
 .dot-2 { background: var(--oj-warning); }
 .dot-3 { background: var(--oj-danger); }
+
+/* 我的进度：与难度筛选同一套分段按钮外观，但用主色区分（难度=客观属性，进度=我的状态） */
+.progress-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--oj-border);
+  border-radius: 5px;
+  background: var(--oj-card);
+}
+.progress-item {
+  height: 28px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  font-family: inherit;
+  font-size: 11.5px;
+  color: var(--oj-text-sub);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--oj-duration) var(--oj-ease), color var(--oj-duration) var(--oj-ease);
+}
+.progress-item:hover {
+  background: var(--oj-gray-100);
+  color: var(--oj-text);
+}
+.progress-item.active {
+  background: var(--oj-primary-soft);
+  color: var(--oj-primary);
+  font-weight: 600;
+}
 
 .search-btn {
   height: 34px;
@@ -759,12 +833,14 @@ watch(() => userStore.isLoggedIn, loadMyStatus)
   .head-meta {
     justify-content: flex-start;
   }
-  .filter-bar {
+  .filter-bar,
+  .filter-bar.with-progress {
     grid-template-columns: minmax(0, 1fr) 64px;
     grid-template-areas:
       "search search"
       "diff diff"
-      "tag button";
+      "tag button"
+      "progress progress";
     gap: 8px;
   }
   .search-wrap { grid-area: search; }
@@ -773,6 +849,10 @@ watch(() => userStore.isLoggedIn, loadMyStatus)
     justify-self: start;
   }
   .tag-select { grid-area: tag; }
+  .progress-filter {
+    grid-area: progress;
+    justify-self: start;
+  }
   .search-btn {
     grid-area: button;
     width: 100%;

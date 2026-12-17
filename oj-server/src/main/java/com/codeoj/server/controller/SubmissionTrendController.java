@@ -9,7 +9,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -34,12 +37,45 @@ public class SubmissionTrendController {
         this.submissionMapper = submissionMapper;
     }
 
-    /** 近 days 天提交趋势（个人维度，默认 7 天，上限 366） */
+    /**
+     * 近 days 天提交趋势（个人维度，默认 7 天，上限 366）。
+     *
+     * <p>SQL 只会有提交的日子，直接返回会让前端折线图把 7 天压成 2 个点、
+     * 柱状图丢掉空档（"近 7 天"看起来像"近 2 天"）。这里按天补零成等长序列，
+     * 保证 X 轴刻度与 days 严格对应，前端不需要再猜缺哪天。
+     */
     @GetMapping("/trend")
     public R<List<Map<String, Object>>> trend(@RequestParam(name = "days", defaultValue = "7") int days,
                                               @AuthenticationPrincipal LoginUser user) {
-        List<Map<String, Object>> rows = submissionMapper.trendByUser(user.userId(), Math.max(1, Math.min(days, MAX_DAYS)));
-        return R.ok(rows);
+        int span = Math.max(1, Math.min(days, MAX_DAYS));
+        List<Map<String, Object>> rows = submissionMapper.trendByUser(user.userId(), span);
+
+        // 稀疏结果按 yyyy-MM-dd 建索引（DATE 列可能映射成 Date / LocalDate / String，统一走 toString）
+        Map<String, Map<String, Object>> byDate = new HashMap<>();
+        for (Map<String, Object> row : rows) {
+            Object date = row.get("date");
+            if (date == null) {
+                continue;
+            }
+            byDate.put(date.toString(), row);
+        }
+
+        List<Map<String, Object>> series = new ArrayList<>(span);
+        LocalDate today = LocalDate.now();
+        for (int i = span - 1; i >= 0; i--) {
+            String key = today.minusDays(i).toString();
+            Map<String, Object> hit = byDate.get(key);
+            if (hit != null) {
+                series.add(hit);
+            } else {
+                Map<String, Object> zero = new LinkedHashMap<>(4);
+                zero.put("date", key);
+                zero.put("total", 0);
+                zero.put("accepted", 0);
+                series.add(zero);
+            }
+        }
+        return R.ok(series);
     }
 
     /** 语言分布（个人主页，API.md v1.9 §4.4b）：按提交数降序 */

@@ -52,6 +52,7 @@
               通过 <b class="pass-num">{{ passCount }}</b>
               <template v-if="caseTotal != null"> / {{ caseTotal }}</template> 组
               <span v-if="executedCount">· 已执行 {{ executedCount }} 组</span>
+              <template v-else-if="caseTotal != null">· 用例明细未记录</template>
               <template v-if="caseTotal == null">（总数未记录）</template>
               <span v-if="firstFailedCase" class="first-fail">· 首个未通过 #{{ firstFailedCase.caseIndex }} {{ firstFailedCase.statusDesc }}</span>
             </p>
@@ -169,8 +170,24 @@ const verdictTone = computed(() => {
   return 'tone-bad'
 })
 
-const passCount = computed(() => (detail.value?.cases || []).filter((c) => c.status === 2).length)
-const allPassed = computed(() => !!detail.value?.cases?.length && passCount.value === detail.value.cases.length)
+/**
+ * 通过用例数：只在真有明细行时数明细。
+ * 历史数据（迁库/演示数据）有 total_cases 却没有 judge_case 行，此前这里恒为 0，
+ * 于是 AC 的提交会出现"顶部通过 / 用例结果 通过 0 / 2 组"的自相矛盾。
+ * AC 语义上等价于全部用例通过，无明细时回落到 totalCases，避免把"没记录"说成"没通过"。
+ */
+const passCount = computed(() => {
+  const rows = detail.value?.cases || []
+  if (rows.length) return rows.filter((c) => c.status === 2).length
+  if (detail.value?.status === 2) return detail.value?.totalCases ?? 0
+  return 0
+})
+/** 全通过判定：有明细按明细；无明细时以 AC 状态为准（否则进度条永远不亮绿） */
+const allPassed = computed(() => {
+  const rows = detail.value?.cases || []
+  if (rows.length) return rows.every((c) => c.status === 2)
+  return detail.value?.status === 2
+})
 
 /** 第一个未通过的用例：比"通过 3/10"更能直接告诉用户卡在哪 */
 const firstFailedCase = computed(() => (detail.value?.cases || []).find((c) => c.status !== 2))

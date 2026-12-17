@@ -62,9 +62,22 @@
 
       <section class="block">
         <div class="block-head">
-          <h2 class="block-title">近 7 天提交趋势</h2>
+          <h2 class="block-title">提交趋势</h2>
+          <div class="range-switch" role="group" aria-label="趋势区间">
+            <button
+              v-for="opt in RANGE_OPTIONS"
+              :key="opt.days"
+              type="button"
+              class="range-btn"
+              :class="{ 'is-active': rangeDays === opt.days }"
+              :aria-pressed="rangeDays === opt.days"
+              @click="pickRange(opt.days)"
+            >
+              {{ opt.label }}
+            </button>
+          </div>
         </div>
-        <p class="block-hint">柱状为提交数，折线为通过数。</p>
+        <p class="block-hint">柱状为提交数，折线为通过数。空档日期按 0 补齐。</p>
         <div ref="trendChart" class="chart"></div>
       </section>
 
@@ -112,9 +125,33 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
-import * as echarts from 'echarts'
+// echarts 按需引入：这一页只用到 饼图/柱状/折线/雷达 四种图 + 四个组件，
+// 整包引入会把地图、树图、3D 等全部塞进 vendor-echarts（1.1 MB gzip 378 kB），
+// 而首页/题目页根本不需要它。按需后只剩这四种图与 Canvas 渲染器。
+import * as echarts from 'echarts/core'
+import { BarChart, LineChart, PieChart, RadarChart } from 'echarts/charts'
+import {
+  GridComponent,
+  LegendComponent,
+  RadarComponent,
+  TooltipComponent,
+} from 'echarts/components'
+import { CanvasRenderer } from 'echarts/renderers'
+import type { EChartsType } from 'echarts/core'
 import { getStatistics, getTrend, type Statistics } from '@/api/submission'
 import { cssVar, statusColor } from '@/utils/status'
+
+echarts.use([
+  BarChart,
+  LineChart,
+  PieChart,
+  RadarChart,
+  GridComponent,
+  LegendComponent,
+  RadarComponent,
+  TooltipComponent,
+  CanvasRenderer,
+])
 
 const emptyStat = (): Statistics => ({
   byDifficulty: [],
@@ -133,9 +170,19 @@ const statusChart = ref<HTMLElement>()
 const trendChart = ref<HTMLElement>()
 const radarChart = ref<HTMLElement>()
 
-let statusInstance: echarts.ECharts | null = null
-let trendInstance: echarts.ECharts | null = null
-let radarInstance: echarts.ECharts | null = null
+/** 趋势图可选区间：7 天看近期节奏，30 天看月度习惯，90 天看学期投入 */
+const RANGE_OPTIONS = [
+  { days: 7, label: '7 天' },
+  { days: 30, label: '30 天' },
+  { days: 90, label: '90 天' },
+] as const
+const rangeDays = ref<number>(7)
+const trendData = ref<{ date: string; total: number; accepted: number }[]>([])
+const trendLoading = ref(false)
+
+let statusInstance: EChartsType | null = null
+let trendInstance: EChartsType | null = null
+let radarInstance: EChartsType | null = null
 
 /** 全站可用题目总数（各难度 totalCount 之和） */
 const totalProblems = computed(() =>
@@ -168,133 +215,160 @@ function statusChartColor(status: number): string {
   return statusColor(status)
 }
 
-function renderCharts(trend: { date: string; total: number; accepted: number }[]) {
-  const axisLine = cssVar('--oj-border', '#e4e8ee')
+/** 状态分布：环形图（比柱状更省空间，且适合看占比） */
+function renderStatusChart() {
+  if (!statusChart.value || !stat.value.byStatus.length) return
   const labelColor = cssVar('--oj-text-sub', '#667085')
   const cardBg = cssVar('--oj-card', '#ffffff')
-
-  // 状态分布：环形图（比柱状更省空间，且适合看占比）
-  if (statusChart.value && stat.value.byStatus.length) {
-    statusInstance = echarts.getInstanceByDom(statusChart.value) ?? echarts.init(statusChart.value)
-    statusInstance.setOption({
-      tooltip: { trigger: 'item', formatter: '{b}: {c} 次 ({d}%)' },
-      legend: {
-        bottom: 0,
-        icon: 'circle',
-        itemWidth: 8,
-        itemHeight: 8,
-        itemGap: 14,
-        textStyle: { fontSize: 11, color: labelColor },
+  statusInstance = echarts.getInstanceByDom(statusChart.value) ?? echarts.init(statusChart.value)
+  statusInstance.setOption({
+    tooltip: { trigger: 'item', formatter: '{b}: {c} 次 ({d}%)' },
+    legend: {
+      bottom: 0,
+      icon: 'circle',
+      itemWidth: 8,
+      itemHeight: 8,
+      itemGap: 14,
+      textStyle: { fontSize: 11, color: labelColor },
+    },
+    series: [
+      {
+        type: 'pie',
+        radius: ['44%', '68%'],
+        center: ['50%', '43%'],
+        avoidLabelOverlap: true,
+        itemStyle: { borderRadius: 0, borderColor: cardBg, borderWidth: 2 },
+        label: { show: false },
+        emphasis: { label: { show: true, fontSize: 13, fontWeight: 'bold' } },
+        data: stat.value.byStatus.map((s) => ({
+          name: s.statusDesc,
+          value: s.count,
+          itemStyle: { color: statusChartColor(s.status) },
+        })),
       },
-      series: [
-        {
-          type: 'pie',
-          radius: ['44%', '68%'],
-          center: ['50%', '43%'],
-          avoidLabelOverlap: true,
-          itemStyle: { borderRadius: 0, borderColor: cardBg, borderWidth: 2 },
-          label: { show: false },
-          emphasis: { label: { show: true, fontSize: 13, fontWeight: 'bold' } },
-          data: stat.value.byStatus.map((s) => ({
-            name: s.statusDesc,
-            value: s.count,
-            itemStyle: { color: statusChartColor(s.status) },
-          })),
-        },
-      ],
-    })
+    ],
+  })
+}
+
+/** 首屏一次性画三张图（统计数据与趋势都已就位后调用） */
+function renderCharts() {
+  renderStatusChart()
+  renderTrendChart()
+  renderRadarChart()
+}
+
+/** 只重绘趋势图：切换 7/30/90 天时不重新拉 statistics，也不影响另外两张图 */
+function renderTrendChart() {
+  if (!trendChart.value) return
+  const axisLine = cssVar('--oj-border', '#e4e8ee')
+  const labelColor = cssVar('--oj-text-sub', '#667085')
+  trendInstance = echarts.getInstanceByDom(trendChart.value) ?? echarts.init(trendChart.value)
+  const rows = trendData.value
+  // 90 天时标签会挤成一团，改成隔几天显示一次
+  const labelInterval = rows.length > 45 ? Math.ceil(rows.length / 12) - 1 : 0
+  trendInstance.setOption({
+    tooltip: { trigger: 'axis' },
+    legend: {
+      data: ['提交', '通过'],
+      top: 0,
+      icon: 'rect',
+      itemWidth: 10,
+      itemHeight: 6,
+      textStyle: { color: labelColor, fontSize: 11 },
+    },
+    grid: { left: 40, right: 16, top: 36, bottom: 24 },
+    xAxis: {
+      type: 'category',
+      data: rows.map((t) => t.date.slice(5)),
+      axisTick: { show: false },
+      axisLine: { lineStyle: { color: axisLine } },
+      axisLabel: { color: labelColor, fontSize: 10, interval: labelInterval },
+    },
+    yAxis: {
+      type: 'value',
+      minInterval: 1,
+      axisLabel: { color: labelColor, fontSize: 10 },
+      splitLine: { lineStyle: { color: axisLine, type: 'dotted' } },
+    },
+    series: [
+      {
+        name: '提交',
+        type: 'bar',
+        data: rows.map((t) => t.total),
+        barWidth: rows.length > 45 ? '60%' : '36%',
+        itemStyle: { color: cssVar('--oj-primary'), borderRadius: 0 },
+      },
+      {
+        name: '通过',
+        type: 'line',
+        data: rows.map((t) => t.accepted),
+        smooth: true,
+        symbol: rows.length > 45 ? 'none' : 'circle',
+        symbolSize: 5,
+        itemStyle: { color: cssVar('--oj-success') },
+        lineStyle: { width: 2 },
+      },
+    ],
+  }, true)
+}
+
+/** 切换趋势区间：只重拉 trend，失败时保留上一次的数据不闪空 */
+async function pickRange(days: number) {
+  if (rangeDays.value === days || trendLoading.value) return
+  rangeDays.value = days
+  trendLoading.value = true
+  try {
+    trendData.value = (await getTrend(days)) ?? []
+    renderTrendChart()
+  } catch {
+    // 40100/网络异常交给拦截器提示，这里保持原图
+  } finally {
+    trendLoading.value = false
   }
+}
 
-  // 趋势：柱状 + 折线
-  if (trendChart.value) {
-    trendInstance = echarts.getInstanceByDom(trendChart.value) ?? echarts.init(trendChart.value)
-    const dates = trend.map((t) => t.date.slice(5))
-    trendInstance.setOption({
-      tooltip: { trigger: 'axis' },
-      legend: {
-        data: ['提交', '通过'],
-        top: 0,
-        icon: 'rect',
-        itemWidth: 10,
-        itemHeight: 6,
-        textStyle: { color: labelColor, fontSize: 11 },
-      },
-      grid: { left: 40, right: 16, top: 36, bottom: 24 },
-      xAxis: {
-        type: 'category',
-        data: dates,
-        axisTick: { show: false },
-        axisLine: { lineStyle: { color: axisLine } },
-        axisLabel: { color: labelColor, fontSize: 10 },
-      },
-      yAxis: {
-        type: 'value',
-        minInterval: 1,
-        axisLabel: { color: labelColor, fontSize: 10 },
-        splitLine: { lineStyle: { color: axisLine, type: 'dotted' } },
-      },
-      series: [
-        {
-          name: '提交',
-          type: 'bar',
-          data: trend.map((t) => t.total),
-          barWidth: '36%',
-          itemStyle: { color: cssVar('--oj-primary'), borderRadius: 0 },
-        },
-        {
-          name: '通过',
-          type: 'line',
-          data: trend.map((t) => t.accepted),
-          smooth: true,
-          symbol: 'circle',
-          symbolSize: 5,
-          itemStyle: { color: cssVar('--oj-success') },
-          lineStyle: { width: 2 },
-        },
-      ],
-    })
+/** 能力雷达：三难度解题率 + 总体通过率（复用 statistics 既有数据，无新请求） */
+function renderRadarChart() {
+  if (!radarChart.value) return
+  const axisLine = cssVar('--oj-border', '#e4e8ee')
+  const labelColor = cssVar('--oj-text-sub', '#667085')
+  radarInstance = echarts.getInstanceByDom(radarChart.value) ?? echarts.init(radarChart.value)
+  const solveRate = (n: number) => {
+    const d = stat.value.byDifficulty.find((x) => x.difficulty === n)
+    return d && d.totalCount ? Math.round((d.availableSolvedCount / d.totalCount) * 100) : 0
   }
-
-  // 能力雷达：三难度解题率 + 总体通过率（复用 statistics 既有数据，无新请求）
-  if (radarChart.value) {
-    radarInstance = echarts.getInstanceByDom(radarChart.value) ?? echarts.init(radarChart.value)
-    const solveRate = (n: number) => {
-      const d = stat.value.byDifficulty.find((x) => x.difficulty === n)
-      return d && d.totalCount ? Math.round((d.availableSolvedCount / d.totalCount) * 100) : 0
-    }
-    radarInstance.setOption({
-      tooltip: {},
-      radar: {
-        indicator: [
-          { name: '简单解题率', max: 100 },
-          { name: '中等解题率', max: 100 },
-          { name: '困难解题率', max: 100 },
-          { name: '总体通过率', max: 100 },
+  radarInstance.setOption({
+    tooltip: {},
+    radar: {
+      indicator: [
+        { name: '简单解题率', max: 100 },
+        { name: '中等解题率', max: 100 },
+        { name: '困难解题率', max: 100 },
+        { name: '总体通过率', max: 100 },
+      ],
+      radius: '62%',
+      center: ['50%', '48%'],
+      axisName: { color: labelColor, fontSize: 10 },
+      splitLine: { lineStyle: { color: axisLine } },
+      splitArea: { show: false },
+      axisLine: { lineStyle: { color: axisLine } },
+    },
+    series: [
+      {
+        type: 'radar',
+        data: [
+          {
+            value: [solveRate(1), solveRate(2), solveRate(3), stat.value.acceptRate],
+            name: '能力覆盖',
+            areaStyle: { color: cssVar('--oj-primary-soft') },
+            lineStyle: { color: cssVar('--oj-primary'), width: 2 },
+            itemStyle: { color: cssVar('--oj-primary') },
+            symbolSize: 4,
+          },
         ],
-        radius: '62%',
-        center: ['50%', '48%'],
-        axisName: { color: labelColor, fontSize: 10 },
-        splitLine: { lineStyle: { color: axisLine } },
-        splitArea: { show: false },
-        axisLine: { lineStyle: { color: axisLine } },
       },
-      series: [
-        {
-          type: 'radar',
-          data: [
-            {
-              value: [solveRate(1), solveRate(2), solveRate(3), stat.value.acceptRate],
-              name: '能力覆盖',
-              areaStyle: { color: cssVar('--oj-primary-soft') },
-              lineStyle: { color: cssVar('--oj-primary'), width: 2 },
-              itemStyle: { color: cssVar('--oj-primary') },
-              symbolSize: 4,
-            },
-          ],
-        },
-      ],
-    })
-  }
+    ],
+  })
 }
 
 function handleResize() {
@@ -307,10 +381,11 @@ onMounted(async () => {
   window.addEventListener('resize', handleResize)
   loading.value = true
   try {
-    const [s, trend] = await Promise.all([getStatistics(), getTrend(7)])
+    const [s, trend] = await Promise.all([getStatistics(), getTrend(rangeDays.value)])
     stat.value = s ?? emptyStat()
+    trendData.value = trend ?? []
     await nextTick()
-    renderCharts(trend)
+    renderCharts()
   } catch {
     // 未登录(40100)或接口异常：保持空态，由拦截器提示
   } finally {
@@ -391,6 +466,35 @@ onUnmounted(() => {
   margin: 7px 0 14px;
   font-size: 10.5px;
   color: var(--oj-text-weak);
+}
+
+/* 趋势区间切换：与标题同一行右对齐，用最轻的按钮样式不抢图表焦点 */
+.range-switch {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+}
+.range-btn {
+  padding: 2px 9px;
+  font-family: inherit;
+  font-size: 11px;
+  color: var(--oj-text-sub);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  cursor: pointer;
+  transition: color 0.12s, background 0.12s, border-color 0.12s;
+}
+.range-btn:hover {
+  color: var(--oj-text);
+  background: var(--oj-bg);
+}
+.range-btn.is-active {
+  color: var(--oj-primary);
+  border-color: var(--oj-primary);
+  background: var(--oj-primary-soft);
+  font-weight: 600;
 }
 
 /* 难度：条状读数 */

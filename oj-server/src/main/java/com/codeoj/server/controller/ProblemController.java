@@ -41,16 +41,23 @@ public class ProblemController {
         return R.ok(problemService.overview());
     }
 
-    /** 分页列表（关键词/难度/标签筛选；不返回题面大字段，见 API.md §2.1） */
+    /**
+     * 分页列表（关键词/难度/标签/我的进度筛选；不返回题面大字段，见 API.md §2.1）。
+     *
+     * @param progress 我的进度筛选（API.md v1.12）：ac / attempted / todo，仅登录后生效；
+     *                 未登录或传空视为不筛选。ac=通过过，attempted=做过但没通过，todo=完全没碰过。
+     */
     @GetMapping
     public R<Page<ProblemListItemVO>> page(@RequestParam(name = "keyword", required = false) String keyword,
                                            @RequestParam(name = "difficulty", required = false) Integer difficulty,
                                            @RequestParam(name = "tag", required = false) String tag,
+                                           @RequestParam(name = "progress", required = false) String progress,
                                            @RequestParam(name = "page", defaultValue = "1") long page,
                                            @RequestParam(name = "size", defaultValue = "10") long size,
                                            @AuthenticationPrincipal LoginUser user) {
         boolean admin = user != null && user.isAdmin();
-        return R.ok(problemService.page(keyword, difficulty, tag, page, size, admin));
+        Long userId = user == null ? null : user.userId();
+        return R.ok(problemService.page(keyword, difficulty, tag, progress, userId, page, size, admin));
     }
 
     /** 题面、样例与限制；已下架题目仅管理员可见（与列表过滤行为一致） */

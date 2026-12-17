@@ -13,8 +13,14 @@ public interface ProblemService {
 
     ProblemOverviewVO overview();
 
-    /** 分页列表（关键词/难度/标签筛选，仅上架题目对普通用户可见；不含题面大字段） */
-    Page<ProblemListItemVO> page(String keyword, Integer difficulty, String tag, long page, long size, boolean isAdmin);
+    /**
+     * 分页列表（关键词/难度/标签/我的进度筛选，仅上架题目对普通用户可见；不含题面大字段）
+     *
+     * @param progress ac / attempted / todo（见 API.md v1.12）；null 或空表示不按进度筛选
+     * @param userId   当前登录用户；匿名或 progress 为空时不生效
+     */
+    Page<ProblemListItemVO> page(String keyword, Integer difficulty, String tag, String progress,
+                                 Long userId, long page, long size, boolean isAdmin);
 
     /** 题面、样例与限制 */
     Problem getById(Long id);

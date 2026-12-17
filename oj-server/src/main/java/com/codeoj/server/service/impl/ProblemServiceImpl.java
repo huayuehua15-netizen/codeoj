@@ -50,7 +50,8 @@ public class ProblemServiceImpl implements ProblemService {
     }
 
     @Override
-    public Page<ProblemListItemVO> page(String keyword, Integer difficulty, String tag, long page, long size, boolean isAdmin) {
+    public Page<ProblemListItemVO> page(String keyword, Integer difficulty, String tag, String progress,
+                                        Long userId, long page, long size, boolean isAdmin) {
         LambdaQueryWrapper<Problem> wrapper = new LambdaQueryWrapper<>();
         if (!isAdmin) {
             wrapper.eq(Problem::getEnabled, true);
@@ -64,6 +65,24 @@ public class ProblemServiceImpl implements ProblemService {
         // 标签筛选：tags 为 JSON 列，JSON_CONTAINS 参数化传值（无拼接，防注入）
         if (tag != null && !tag.isBlank()) {
             wrapper.apply("JSON_CONTAINS(tags, JSON_QUOTE({0}))", tag);
+        }
+        // 我的进度筛选（API.md v1.12）：必须在 SQL 里过滤，否则分页总数与筛选结果不一致。
+        // 三个分支共用同一张 submission 子查询，口径与 /me/status-map 一致：
+        //   ac        → 有过 status=2 的提交
+        //   attempted → 有提交但从未 status=2
+        //   todo      → 该用户没有任何提交记录
+        // 用 apply + {0} 占位走 MyBatis 预编译绑定（inSql 不吃占位符，只能拼串）。
+        // 匿名用户或非法值不生效，避免 NULL 用户写出错误的 IN 子句。
+        if (userId != null && progress != null && !progress.isBlank()) {
+            switch (progress) {
+                case "ac" -> wrapper.apply("id IN (SELECT problem_id FROM submission"
+                        + " WHERE user_id = {0} AND status = 2)", userId);
+                case "attempted" -> wrapper.apply("id IN (SELECT problem_id FROM submission"
+                        + " WHERE user_id = {0} GROUP BY problem_id HAVING MAX(status = 2) = 0)", userId);
+                case "todo" -> wrapper.apply("id NOT IN (SELECT DISTINCT problem_id FROM submission"
+                        + " WHERE user_id = {0})", userId);
+                default -> { /* 未知取值按"不筛选"处理，避免前端传错直接 500 */ }
+            }
         }
         // 列表只查轻量列：description 是 LONGTEXT、samples 是 JSON，
         // 一页 10 条全带会把整份题面塞进响应（API.md §2.1：列表不返回大字段）
