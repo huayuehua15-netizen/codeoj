@@ -1,10 +1,13 @@
 <template>
   <div class="layout">
-    <header class="topbar">
+    <header class="topbar" :class="{ scrolled }">
       <div class="topbar-inner">
         <router-link to="/home" class="brand" aria-label="CodeOJ 首页">
-          <span class="brand-mark" aria-hidden="true">&lt;/&gt;</span>
-          <span class="brand-word">Code<span>OJ</span></span>
+          <span class="brand-mark" aria-hidden="true">&gt;_</span>
+          <span class="brand-text">
+            <span class="brand-word">Code<span>OJ</span></span>
+            <span class="brand-sub">在线评测</span>
+          </span>
         </router-link>
 
         <nav aria-label="主导航" class="nav">
@@ -40,10 +43,11 @@
 
         <div class="user-area">
           <button type="button" class="palette-trigger" aria-label="打开命令面板（Ctrl+K）" @click="openPalette">
-            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
               <circle cx="11" cy="11" r="7" /><path d="M20 20 L16.5 16.5" />
             </svg>
-            <span class="palette-kbd">Ctrl K</span>
+            <span class="palette-label">搜索</span>
+            <kbd class="palette-kbd">Ctrl K</kbd>
           </button>
           <template v-if="userStore.isLoggedIn">
             <el-dropdown trigger="click" @command="handleCommand">
@@ -82,20 +86,25 @@
 
     <footer class="footer">
       <div class="footer-inner">
-        <div class="foot-brand">
-          <span class="foot-mark" aria-hidden="true">&lt;/&gt;</span>
-          <div>
-            <p class="foot-name">CodeOJ</p>
-            <p class="foot-meta">读题、写码、等待判定。</p>
+        <div class="foot-main">
+          <div class="foot-brand">
+            <span class="foot-mark" aria-hidden="true">&gt;_</span>
+            <div>
+              <p class="foot-name">CodeOJ</p>
+              <p class="foot-meta">读题、写码、等待判定。</p>
+            </div>
           </div>
+          <nav class="foot-links" aria-label="页脚导航">
+            <router-link to="/about">使用说明</router-link>
+            <router-link to="/announcements">公告</router-link>
+            <router-link to="/leaderboard">排行榜</router-link>
+            <router-link v-if="userStore.isLoggedIn && !userStore.isAdmin" to="/courses">班级作业</router-link>
+          </nav>
         </div>
-        <nav class="foot-links" aria-label="页脚导航">
-          <router-link to="/about">使用说明</router-link>
-          <router-link to="/announcements">公告</router-link>
-          <router-link to="/leaderboard">排行榜</router-link>
-          <router-link v-if="userStore.isLoggedIn && !userStore.isAdmin" to="/courses">班级作业</router-link>
-        </nav>
-        <p class="foot-colophon">© 2026 CodeOJ</p>
+        <div class="foot-bottom">
+          <p class="foot-colophon">© 2026 CodeOJ · 在线代码评测平台</p>
+          <p class="foot-stack">Spring Boot 3 · Vue 3 · Docker</p>
+        </div>
       </div>
     </footer>
 
@@ -119,6 +128,12 @@ const palette = ref<InstanceType<typeof CommandPalette>>()
 
 function openPalette() {
   palette.value?.openPalette()
+}
+
+/** 滚动后给顶栏加一层投影：内容从下面滑过时，工具栏才像真的浮在页面上 */
+const scrolled = ref(false)
+function onScroll() {
+  scrolled.value = window.scrollY > 6
 }
 
 const NAV_ROOTS = ['/home', '/problems', '/submissions', '/wrongbook', '/statistics', '/contests', '/leaderboard', '/announcements']
@@ -145,6 +160,8 @@ const activeMenu = computed(() => {
 })
 
 onMounted(async () => {
+  window.addEventListener('scroll', onScroll, { passive: true })
+  onScroll()
   if (userStore.isLoggedIn) {
     connectWs()
     try {
@@ -156,6 +173,7 @@ onMounted(async () => {
 })
 
 onUnmounted(() => {
+  window.removeEventListener('scroll', onScroll)
   disconnectWs()
 })
 
@@ -197,17 +215,23 @@ async function handleLogout() {
   position: sticky;
   top: 0;
   z-index: 30;
-  background: var(--oj-card);
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: saturate(180%) blur(14px);
   border-bottom: 1px solid var(--oj-border);
+  transition: box-shadow var(--oj-duration) var(--oj-ease), border-color var(--oj-duration) var(--oj-ease);
+}
+.topbar.scrolled {
+  border-bottom-color: transparent;
+  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.05), 0 10px 30px -18px rgba(15, 23, 42, 0.3);
 }
 .topbar-inner {
   max-width: 1280px;
-  height: 62px;
+  height: 64px;
   margin: 0 auto;
   padding: 0 32px;
   display: flex;
   align-items: center;
-  gap: 34px;
+  gap: 30px;
 }
 
 .brand {
@@ -217,39 +241,40 @@ async function handleLogout() {
   flex-shrink: 0;
 }
 .brand-mark {
-  width: 30px;
-  height: 30px;
-  border-radius: 7px;
-  background: var(--oj-gray-900);
-  color: #fff;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--oj-ink);
+  color: #7fa3ff;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   font-family: var(--oj-font-mono);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: -0.06em;
   line-height: 1;
   user-select: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 2px 6px -1px rgba(10, 17, 34, 0.4);
+}
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
 }
 .brand-word {
-  font-size: 18px;
-  font-weight: 750;
-  letter-spacing: -0.035em;
+  font-size: 17px;
+  font-weight: 720;
+  letter-spacing: -0.03em;
   color: var(--oj-text);
-  line-height: 1;
+  line-height: 1.15;
 }
 .brand-word span {
   color: var(--oj-primary);
 }
 .brand-sub {
-  margin-left: 2px;
-  padding-left: 11px;
-  border-left: 1px solid var(--oj-border-strong);
-  font-family: var(--oj-font-mono);
-  font-size: 8.5px;
-  line-height: 1.45;
-  letter-spacing: 0.1em;
+  font-size: 10px;
+  line-height: 1;
+  letter-spacing: 0.14em;
   color: var(--oj-text-weak);
 }
 
@@ -266,15 +291,16 @@ async function handleLogout() {
   display: none;
 }
 .nav-link {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 7px 11px;
+  padding: 8px 12px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 8px;
   background: transparent;
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 500;
   color: var(--oj-text-sub);
   white-space: nowrap;
@@ -286,9 +312,20 @@ async function handleLogout() {
   background: var(--oj-gray-100);
 }
 .nav-link.active {
-  color: var(--oj-text);
-  background: var(--oj-gray-100);
-  font-weight: 650;
+  color: var(--oj-primary);
+  background: var(--oj-primary-softer);
+  font-weight: 620;
+}
+.nav-link.active::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -13px;
+  width: 16px;
+  height: 2px;
+  margin-left: -8px;
+  border-radius: 2px;
+  background: var(--oj-primary);
 }
 .admin-trigger svg {
   opacity: 0.55;
@@ -301,7 +338,7 @@ async function handleLogout() {
   flex-shrink: 0;
 }
 .auth-link {
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 500;
   color: var(--oj-text-sub);
   padding: 6px 2px;
@@ -313,66 +350,84 @@ async function handleLogout() {
 .palette-trigger {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px 9px;
+  gap: 7px;
+  height: 32px;
+  padding: 0 9px 0 10px;
   border: 1px solid var(--oj-border);
-  border-radius: 6px;
-  background: var(--oj-gray-50);
-  color: var(--oj-text-sub);
+  border-radius: 8px;
+  background: var(--oj-card);
+  color: var(--oj-text-weak);
   font-family: inherit;
+  font-size: 12.5px;
   cursor: pointer;
-  transition: color var(--oj-duration) var(--oj-ease), border-color var(--oj-duration) var(--oj-ease);
+  transition: color var(--oj-duration) var(--oj-ease), border-color var(--oj-duration) var(--oj-ease),
+    box-shadow var(--oj-duration) var(--oj-ease);
 }
 .palette-trigger:hover {
-  color: var(--oj-text);
+  color: var(--oj-text-sub);
   border-color: var(--oj-border-strong);
+  box-shadow: var(--oj-shadow-sm);
+}
+.palette-label {
+  color: var(--oj-text-sub);
 }
 .palette-kbd {
   font-family: var(--oj-font-mono);
-  font-size: 8.5px;
-  letter-spacing: 0.05em;
+  font-size: 10px;
+  letter-spacing: 0.02em;
   color: var(--oj-text-weak);
   border: 1px solid var(--oj-border);
-  border-radius: 3px;
-  padding: 1px 4px;
-  background: #fff;
+  border-radius: 5px;
+  padding: 1px 5px;
+  background: var(--oj-gray-50);
+  line-height: 1.5;
 }
 .auth-cta {
-  padding: 8px 15px;
-  border-radius: 6px;
-  background: var(--oj-gray-900);
+  padding: 8px 16px;
+  border-radius: 8px;
+  background: var(--oj-ink);
   color: #fff;
-  font-size: 12.5px;
-  font-weight: 650;
-  transition: background var(--oj-duration) var(--oj-ease);
+  font-size: 13px;
+  font-weight: 620;
+  box-shadow: 0 1px 2px rgba(10, 17, 34, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  transition: background var(--oj-duration) var(--oj-ease), box-shadow var(--oj-duration) var(--oj-ease);
 }
 .auth-cta:hover {
   background: var(--oj-primary);
+  box-shadow: 0 4px 14px -4px rgba(40, 85, 255, 0.55);
 }
 
 .username {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 3px 0 3px 3px;
-  border: 0;
+  height: 36px;
+  padding: 3px 6px 3px 3px;
+  border: 1px solid transparent;
+  border-radius: 9px;
   background: transparent;
   color: var(--oj-gray-700);
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 500;
   cursor: pointer;
+  transition: background var(--oj-duration) var(--oj-ease), border-color var(--oj-duration) var(--oj-ease);
+}
+.username:hover {
+  background: var(--oj-card);
+  border-color: var(--oj-border);
+  box-shadow: var(--oj-shadow-sm);
 }
 .avatar {
-  width: 27px;
-  height: 27px;
-  border-radius: 6px;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--oj-primary-soft);
+  background: linear-gradient(160deg, #eef2ff, #dbe4ff);
   color: var(--oj-primary);
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 700;
   flex-shrink: 0;
 }
@@ -395,78 +450,108 @@ async function handleLogout() {
   min-height: 0;
 }
 
-/* ---------- 页脚 ---------- */
+/* ---------- 页脚：深色收尾，给整页一个明确的终点 ---------- */
 .footer {
-  border-top: 1px solid var(--oj-border);
-  background: var(--oj-card);
+  margin-top: 24px;
+  background: var(--oj-ink);
+  color: #8f9bb3;
 }
 .footer-inner {
   max-width: 1280px;
   margin: 0 auto;
-  padding: 22px 32px 24px;
+  padding: 34px 32px 26px;
+}
+.foot-main {
   display: flex;
-  align-items: center;
-  gap: 28px;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 32px;
   flex-wrap: wrap;
+  padding-bottom: 26px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 .foot-brand {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
 }
 .foot-mark {
-  width: 26px;
-  height: 26px;
-  border-radius: 6px;
-  background: var(--oj-gray-900);
-  color: #fff;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #7fa3ff;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   font-family: var(--oj-font-mono);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   flex-shrink: 0;
 }
 .foot-name {
   margin: 0;
-  font-size: 12.5px;
+  font-size: 15px;
   font-weight: 700;
   letter-spacing: -0.02em;
-  color: var(--oj-gray-800);
+  color: #eef2f9;
+  line-height: 1.3;
 }
 .foot-meta {
-  margin: 3px 0 0;
-  font-size: 9.5px;
-  color: var(--oj-text-weak);
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: #8f9bb3;
 }
 .foot-links {
   display: flex;
-  gap: 20px;
-  font-size: 11.5px;
-  color: var(--oj-text-sub);
+  gap: 26px;
+  font-size: 13px;
+  padding-top: 8px;
+}
+.foot-links a {
+  color: #aeb9cc;
+  transition: color var(--oj-duration) var(--oj-ease);
 }
 .foot-links a:hover {
-  color: var(--oj-primary);
+  color: #fff;
+}
+.foot-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding-top: 18px;
 }
 .foot-colophon {
-  margin-left: auto;
-  text-align: right;
-  font-size: 10px;
-  color: var(--oj-text-weak);
+  margin: 0;
+  font-size: 12px;
+  color: #74809a;
+}
+.foot-stack {
+  margin: 0;
+  font-family: var(--oj-font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  color: #5d6982;
 }
 
 @media (max-width: 1080px) {
   .topbar-inner {
-    gap: 18px;
+    gap: 16px;
     padding: 0 18px;
   }
-  .brand-sub {
-    display: none;
-  }
+  .brand-sub,
   .uname,
+  .palette-label,
   .palette-kbd {
     display: none;
+  }
+  .palette-trigger {
+    width: 32px;
+    padding: 0;
+    justify-content: center;
   }
 }
 @media (max-width: 860px) {
@@ -498,16 +583,27 @@ async function handleLogout() {
     mask-image: none;
   }
   .nav-link {
-    padding: 5px 9px;
-    font-size: 12px;
+    padding: 6px 10px;
+    font-size: 12.5px;
+  }
+  .nav-link.active::after {
+    display: none;
   }
   .footer-inner {
-    padding: 20px 18px 22px;
-    gap: 16px;
+    padding: 26px 18px 22px;
   }
-  .foot-colophon {
-    margin-left: 0;
-    text-align: left;
+  .foot-main {
+    gap: 20px;
+  }
+  .foot-links {
+    padding-top: 0;
+    gap: 18px;
+    font-size: 12.5px;
+  }
+  .foot-bottom {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
   }
 }
 </style>
@@ -515,11 +611,11 @@ async function handleLogout() {
 <style>
 /* 管理菜单弹层：挂在 body 上，scoped 选不中 */
 .el-dropdown__popper.admin-menu-popper .el-dropdown-menu {
-  padding: 4px;
+  padding: 5px;
 }
 .el-dropdown-menu__item {
-  font-size: 12.5px;
-  padding: 7px 14px;
+  font-size: 13px;
+  padding: 8px 12px;
 }
 .el-dropdown-menu__item:not(.is-disabled):hover {
   background: var(--oj-gray-100);

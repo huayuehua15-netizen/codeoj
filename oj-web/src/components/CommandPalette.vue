@@ -3,20 +3,29 @@
     <Transition name="palette">
       <div v-if="open" class="palette-mask" @mousedown.self="close">
         <div class="palette" role="dialog" aria-modal="true" aria-label="命令面板">
-          <input
-            ref="inputEl"
-            v-model="query"
-            class="palette-input"
-            type="text"
-            placeholder="搜索题目 / #编号直达 / 输入任意字浏览页面…"
-            @keydown.down.prevent="move(1)"
-            @keydown.up.prevent="move(-1)"
-            @keydown.enter.prevent="go(visibleItems[active])"
-            @keydown.esc.prevent="close"
-          />
+          <div class="palette-search">
+            <svg class="palette-search-icon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" /><path d="M20 20 L16.5 16.5" />
+            </svg>
+            <input
+              ref="inputEl"
+              v-model="query"
+              class="palette-input"
+              type="text"
+              placeholder="搜索题目 / #编号直达 / 输入任意字浏览页面…"
+              @keydown.down.prevent="move(1)"
+              @keydown.up.prevent="move(-1)"
+              @keydown.enter.prevent="go(visibleItems[active])"
+              @keydown.esc.prevent="close"
+            />
+            <kbd class="palette-esc-cap" @click="close">ESC</kbd>
+          </div>
 
           <div class="palette-group">
-            <p class="palette-group-label">{{ groupLabel }}</p>
+            <p class="palette-group-label">
+              <span>{{ groupLabel }}</span>
+              <span v-if="visibleItems.length" class="palette-count tabular">{{ visibleItems.length }}</span>
+            </p>
             <template v-if="visibleItems.length">
               <button
                 v-for="(item, i) in visibleItems"
@@ -27,20 +36,34 @@
                 @mouseenter="active = i"
                 @click="go(item)"
               >
-                <span class="palette-item-label">
-                  <span v-if="item.pid" class="palette-pid">#{{ item.pid }}</span>{{ item.label }}
+                <span class="palette-item-left">
+                  <span class="palette-item-icon" aria-hidden="true">
+                    <svg v-if="item.pid" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="8 6 3 12 8 18" /><polyline points="16 6 21 12 16 18" /></svg>
+                    <svg v-else viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+                  </span>
+                  <span class="palette-item-label">
+                    <span v-if="item.pid" class="palette-pid">#{{ item.pid }}</span>{{ item.label }}
+                  </span>
                 </span>
-                <span class="palette-item-hint">{{ item.hint }}</span>
+                <span class="palette-item-right">
+                  <span class="palette-item-hint">{{ item.hint }}</span>
+                  <span class="palette-enter-hint" aria-hidden="true">↵</span>
+                </span>
               </button>
             </template>
-            <p v-else class="palette-empty">没有匹配的题目，换个关键词试试</p>
+            <div v-else class="palette-empty">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" /><path d="M20 20 L16.5 16.5M8.5 11h5" />
+              </svg>
+              <span>{{ searching ? '正在检索题目…' : '没有匹配的题目，换个关键词试试' }}</span>
+            </div>
           </div>
 
           <div class="palette-foot">
-            <span>↑↓ 选择</span>
-            <span>↵ 打开</span>
-            <span>Esc 关闭</span>
-            <button type="button" class="palette-close" @click="close">关闭</button>
+            <span class="foot-key-group"><kbd>↑</kbd><kbd>↓</kbd><span class="foot-text">选择</span></span>
+            <span class="foot-key-group"><kbd>Enter</kbd><span class="foot-text">打开</span></span>
+            <span class="foot-key-group"><kbd>Esc</kbd><span class="foot-text">关闭</span></span>
+            <button type="button" class="palette-close" @click="close">关闭面板</button>
           </div>
         </div>
       </div>
@@ -138,6 +161,11 @@ function move(delta: number) {
   const total = visibleItems.value.length
   if (!total) return
   active.value = (active.value + delta + total) % total
+  // 键盘越界滚动时把选中项滚入可视区（纯视觉滚动，不改选中索引逻辑）
+  void nextTick(() => {
+    const nodes = document.querySelectorAll('.palette-item')
+    nodes[active.value]?.scrollIntoView({ block: 'nearest' })
+  })
 }
 
 function go(item: PaletteItem) {
@@ -197,122 +225,326 @@ defineExpose({ openPalette })
   position: fixed;
   inset: 0;
   z-index: 3000;
-  background: rgba(16, 24, 40, 0.45);
-  backdrop-filter: blur(2px);
+  background: rgba(10, 17, 34, 0.42);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
   display: flex;
   justify-content: center;
   align-items: flex-start;
   padding: 12vh 16px 0;
 }
 .palette {
-  width: 560px;
+  width: 580px;
   max-width: 100%;
-  max-height: 64vh;
-  overflow: hidden auto;
+  max-height: 68vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   background: var(--oj-card);
-  border: 1px solid var(--oj-border);
-  border-radius: 12px;
-  box-shadow: 0 24px 60px -12px rgba(16, 24, 40, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: 16px;
+  box-shadow: 0 32px 80px -20px rgba(10, 17, 34, 0.4), 0 0 0 1px rgba(10, 17, 34, 0.06);
+}
+
+/* 搜索栏 */
+.palette-search {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 54px;
+  padding: 0 18px;
+  border-bottom: 1px solid var(--oj-border);
+  flex-shrink: 0;
+  background: var(--oj-card);
+}
+.palette-search-icon {
+  color: var(--oj-text-sub);
+  flex-shrink: 0;
 }
 .palette-input {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 14px 18px;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
   border: 0;
-  border-bottom: 1px solid var(--oj-border);
   outline: none;
-  font-family: inherit;
-  font-size: 14.5px;
+  font-family: var(--oj-font-sans);
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
   color: var(--oj-text);
   background: transparent;
 }
 .palette-input::placeholder {
   color: var(--oj-text-weak);
+  font-weight: 400;
 }
+.palette-esc-cap {
+  flex-shrink: 0;
+  padding: 2px 6px;
+  border: 1px solid var(--oj-border);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--oj-gray-50);
+  font-family: var(--oj-font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--oj-text-sub);
+  cursor: pointer;
+  user-select: none;
+}
+
+/* 结果分组与条目 */
 .palette-group {
-  padding: 8px 8px 4px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px 10px 10px;
 }
 .palette-group-label {
-  margin: 6px 10px 4px;
-  font-family: var(--oj-font-mono);
-  font-size: 8.5px;
-  letter-spacing: 0.08em;
-  color: var(--oj-text-weak);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 4px 6px 6px;
+  font-family: var(--oj-font-sans);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: #667085;
 }
+.palette-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 9px;
+  background: var(--oj-gray-100);
+  font-family: var(--oj-font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--oj-text-sub);
+}
+
 .palette-item {
   width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 8px 10px;
+  padding: 10px 14px;
+  margin: 1px 0;
   border: 0;
-  border-radius: 7px;
+  border-radius: 9px;
   background: transparent;
-  font-family: inherit;
-  font-size: 13px;
+  font-family: var(--oj-font-sans);
+  font-size: 14px;
   color: var(--oj-text);
   cursor: pointer;
   text-align: left;
+  transition: background 0.12s ease, color 0.12s ease;
 }
-.palette-item.active,
-.palette-item:hover {
+.palette-item-left {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+.palette-item-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   background: var(--oj-gray-100);
+  color: var(--oj-text-sub);
+  flex-shrink: 0;
+  transition: background 0.12s ease, color 0.12s ease;
 }
 .palette-item-label {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-weight: 550;
+  transition: color 0.12s ease;
 }
 .palette-pid {
   font-family: var(--oj-font-mono);
-  font-size: 11px;
-  color: var(--oj-text-weak);
-  margin-right: 4px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--oj-text-sub);
+  margin-right: 6px;
+}
+
+.palette-item-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
 }
 .palette-item-hint {
-  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: var(--oj-gray-100);
+  font-family: var(--oj-font-sans);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--oj-text-sub);
+  white-space: nowrap;
+}
+.palette-enter-hint {
+  display: none;
   font-family: var(--oj-font-mono);
-  font-size: 9.5px;
-  color: var(--oj-text-weak);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--oj-primary);
 }
+
+.palette-item.active,
+.palette-item:hover {
+  background: var(--oj-primary-soft);
+}
+.palette-item.active .palette-item-label,
+.palette-item:hover .palette-item-label {
+  color: var(--oj-primary);
+  font-weight: 650;
+}
+.palette-item.active .palette-item-icon,
+.palette-item:hover .palette-item-icon {
+  background: #fff;
+  color: var(--oj-primary);
+}
+.palette-item.active .palette-pid,
+.palette-item:hover .palette-pid {
+  color: var(--oj-primary);
+}
+.palette-item.active .palette-item-hint,
+.palette-item:hover .palette-item-hint {
+  background: rgba(40, 85, 255, 0.1);
+  color: var(--oj-primary);
+}
+.palette-item.active .palette-enter-hint,
+.palette-item:hover .palette-enter-hint {
+  display: inline-block;
+}
+
 .palette-empty {
-  margin: 4px 10px 8px;
-  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 34px 16px 30px;
+  font-size: 13px;
+  color: var(--oj-text-sub);
+}
+.palette-empty svg {
   color: var(--oj-text-weak);
 }
+
+/* 底部快捷键栏 */
 .palette-foot {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 9px 16px;
+  gap: 16px;
+  padding: 9px 18px;
   border-top: 1px solid var(--oj-border);
+  background: var(--oj-card-muted);
+  flex-shrink: 0;
+}
+.foot-key-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.palette-foot kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 21px;
+  height: 20px;
+  padding: 0 5px;
+  border: 1px solid var(--oj-border);
+  border-bottom-color: var(--oj-border-strong);
+  border-radius: 5px;
+  background: #fff;
+  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.04);
   font-family: var(--oj-font-mono);
-  font-size: 9px;
-  letter-spacing: 0.04em;
-  color: var(--oj-text-weak);
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--oj-gray-700);
+}
+.foot-text {
+  margin-left: 3px;
+  font-family: var(--oj-font-sans);
+  font-size: 11.5px;
+  color: var(--oj-text-sub);
 }
 .palette-close {
   margin-left: auto;
   border: 0;
-  background: none;
-  padding: 0;
-  font-family: inherit;
-  font-size: 11px;
-  color: var(--oj-text-weak);
+  border-radius: 6px;
+  background: transparent;
+  padding: 3px 8px;
+  font-family: var(--oj-font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--oj-text-sub);
   cursor: pointer;
 }
 .palette-close:hover {
+  background: var(--oj-gray-100);
   color: var(--oj-primary);
 }
 
+@media (max-width: 600px) {
+  .palette-mask {
+    padding: 8vh 12px 0;
+  }
+  .palette {
+    border-radius: 14px;
+    max-height: 78vh;
+  }
+  .palette-search {
+    padding: 0 14px;
+    gap: 10px;
+  }
+  .palette-input {
+    font-size: 15px;
+  }
+  .palette-group {
+    padding: 6px 8px 8px;
+  }
+  .palette-item {
+    padding: 8px 10px;
+  }
+  .palette-item-icon {
+    width: 26px;
+    height: 26px;
+  }
+  .palette-foot {
+    gap: 10px;
+    padding: 9px 12px;
+  }
+  .foot-text {
+    font-size: 11px;
+    margin-left: 2px;
+  }
+}
+
+/* 过渡动画 */
 .palette-enter-active,
 .palette-leave-active {
-  transition: opacity 0.14s ease;
+  transition: opacity 0.16s ease;
 }
 .palette-enter-active .palette,
 .palette-leave-active .palette {
-  transition: transform 0.14s ease, opacity 0.14s ease;
+  transition: transform 0.18s cubic-bezier(0.2, 0, 0, 1), opacity 0.16s ease;
 }
 .palette-enter-from,
 .palette-leave-to {
@@ -320,7 +552,7 @@ defineExpose({ openPalette })
 }
 .palette-enter-from .palette,
 .palette-leave-to .palette {
-  transform: translateY(-8px) scale(0.985);
+  transform: translateY(-10px) scale(0.98);
   opacity: 0;
 }
 </style>

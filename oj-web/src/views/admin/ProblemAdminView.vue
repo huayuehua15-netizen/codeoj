@@ -4,46 +4,83 @@
     description="新增、编辑、上下架题目，并维护测试用例与公告。"
   >
     <template #actions>
-      <el-input
-        v-model="keyword"
-        placeholder="按标题搜索"
-        style="width: 210px"
-        clearable
-        @keyup.enter="search"
-        @clear="search"
-      />
-      <el-button @click="search">搜索</el-button>
-      <el-button @click="noticeVisible = true; loadNotices()">公告管理</el-button>
-      <el-button type="primary" @click="openCreate">新建题目</el-button>
+      <el-button @click="noticeVisible = true; loadNotices()">
+        <svg class="btn-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 10v4a1 1 0 0 0 1 1h3l5 4V5L7 9H4a1 1 0 0 0-1 1z" /><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12" />
+        </svg>
+        公告管理
+      </el-button>
+      <el-button type="primary" @click="openCreate">
+        <svg class="btn-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+        新建题目
+      </el-button>
     </template>
 
     <div class="admin-table-shell">
+      <div class="table-toolbar">
+        <div class="toolbar-left">
+          <el-input
+            v-model="keyword"
+            placeholder="按标题搜索题目"
+            class="search-input"
+            clearable
+            @keyup.enter="search"
+            @clear="search"
+          >
+            <template #prefix>
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" />
+              </svg>
+            </template>
+          </el-input>
+          <el-button @click="search">查询</el-button>
+          <el-button link class="reset-btn" @click="keyword = ''; search()">重置</el-button>
+        </div>
+        <div class="toolbar-right">
+          <span class="total-text">共 <b class="mono">{{ total }}</b> 道题</span>
+        </div>
+      </div>
+
       <el-table :data="problems" v-loading="loading" empty-text="还没有题目，点右上角「新建题目」开始">
-        <el-table-column prop="id" label="ID" width="64">
+        <el-table-column prop="id" label="ID" width="68">
           <template #default="{ row }">
-            <span class="mono id-cell">{{ String(row.id).padStart(3, '0') }}</span>
+            <span class="mono id-cell">#{{ row.id }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="title" label="标题" min-width="240" />
-        <el-table-column prop="difficulty" label="难度" width="90">
+        <el-table-column prop="title" label="题目" min-width="260">
+          <template #default="{ row }">
+            <div class="problem-cell">
+              <span class="problem-title">{{ row.title }}</span>
+              <div class="problem-meta">
+                <span class="problem-limits mono">{{ row.timeLimitMs }} ms · {{ row.memoryLimitMb }} MB</span>
+                <span v-for="t in (row.tags || []).slice(0, 3)" :key="t" class="mini-tag">{{ t }}</span>
+              </div>
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column prop="difficulty" label="难度" width="92">
           <template #default="{ row }">
             <span class="oj-diff" :class="`diff-${row.difficulty}`">
-              {{ DIFFICULTY_MAP[row.difficulty]?.label ?? '—' }}
+              <i class="diff-pip" aria-hidden="true" />{{ DIFFICULTY_MAP[row.difficulty]?.label ?? '—' }}
             </span>
           </template>
         </el-table-column>
-        <el-table-column label="状态" width="90">
+        <el-table-column label="状态" width="100">
           <template #default="{ row }">
-            <el-tag :type="row.enabled ? 'success' : 'info'" size="small">
-              {{ row.enabled ? '已上架' : '已下架' }}
-            </el-tag>
+            <span class="status-pill" :class="row.enabled ? 'is-on' : 'is-off'">
+              <i class="pill-dot" aria-hidden="true" />{{ row.enabled ? '已上架' : '已下架' }}
+            </span>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="220">
+        <el-table-column label="操作" width="176" fixed="right" align="right">
           <template #default="{ row }">
-            <el-button link type="primary" @click="$router.push(`/admin/problems/${row.id}/testcases`)">用例</el-button>
-            <el-button link type="primary" @click="edit(row)">编辑</el-button>
-            <el-button link type="danger" @click="remove(row)">删除</el-button>
+            <div class="row-actions">
+              <el-button link type="primary" size="small" @click="$router.push(`/admin/problems/${row.id}/testcases`)">用例</el-button>
+              <el-button link type="primary" size="small" @click="edit(row)">编辑</el-button>
+              <el-button link type="danger" size="small" @click="remove(row)">删除</el-button>
+            </div>
           </template>
         </el-table-column>
       </el-table>
@@ -57,97 +94,134 @@
       />
     </div>
 
-      <!-- 题目表单（含 Markdown 实时预览，论文 5.7） -->
-      <el-dialog v-model="dialogVisible" :title="editingId ? '编辑题目' : '新建题目'" width="min(860px, 96vw)">
-        <el-form :model="form" label-width="90px">
-          <el-form-item label="标题"><el-input v-model="form.title" /></el-form-item>
+    <!-- 题目表单（含 Markdown 实时预览，论文 5.7） -->
+    <el-dialog v-model="dialogVisible" :title="editingId ? '编辑题目' : '新建题目'" width="min(880px, 94vw)" class="problem-dialog" append-to-body>
+      <el-form :model="form" label-position="top" class="problem-form">
+        <el-form-item label="标题">
+          <el-input v-model="form.title" placeholder="输入题目名称" maxlength="200" />
+        </el-form-item>
+
+        <div class="form-grid-3">
           <el-form-item label="难度">
-            <el-select v-model="form.difficulty" style="width: 160px">
+            <el-select v-model="form.difficulty" style="width: 100%">
               <el-option label="简单" :value="1" />
               <el-option label="中等" :value="2" />
               <el-option label="困难" :value="3" />
             </el-select>
           </el-form-item>
-          <el-form-item label="时间限制"><el-input-number v-model="form.timeLimitMs" :min="100" :step="100" /></el-form-item>
-          <el-form-item label="内存限制">
-            <el-input-number v-model="form.memoryLimitMb" :min="16" :max="1024" :step="16" />
-            <span style="margin-left: 8px">至少 {{ minimumMemoryMb }} MB</span>
+          <el-form-item label="时间限制 (ms)">
+            <el-input-number v-model="form.timeLimitMs" :min="100" :step="100" style="width: 100%" />
           </el-form-item>
-          <el-form-item label="描述">
-            <div class="md-editor">
-              <div class="md-pane">
-                <div class="md-pane-title">Markdown 源码</div>
-                <el-input v-model="form.description" type="textarea" :rows="10" placeholder="支持 Markdown：## 标题、**加粗**、`代码`" />
-              </div>
-              <div class="md-pane preview">
-                <div class="md-pane-title">实时预览</div>
+          <el-form-item label="内存限制 (MB)">
+            <el-input-number v-model="form.memoryLimitMb" :min="16" :max="1024" :step="16" style="width: 100%" />
+            <span class="field-hint">当前所选语言至少 {{ minimumMemoryMb }} MB</span>
+          </el-form-item>
+        </div>
+
+        <el-form-item label="题目描述">
+          <div class="md-editor">
+            <div class="md-pane">
+              <div class="md-pane-title">Markdown 源码</div>
+              <el-input v-model="form.description" type="textarea" :rows="10" class="md-source" placeholder="支持 Markdown：## 标题、**加粗**、`代码`" />
+            </div>
+            <div class="md-pane preview">
+              <div class="md-pane-title">实时预览</div>
+              <div class="preview-body">
                 <MarkdownPreview :content="form.description" />
               </div>
             </div>
-          </el-form-item>
-          <el-form-item label="样例">
-            <div class="samples-editor">
-              <div v-for="(s, i) in form.samples" :key="i" class="sample-row">
-                <el-input v-model="s.input" type="textarea" :rows="2" placeholder="样例输入" />
-                <el-input v-model="s.output" type="textarea" :rows="2" placeholder="样例输出" />
-                <el-button link type="danger" @click="form.samples.splice(i, 1)">删除</el-button>
+          </div>
+        </el-form-item>
+
+        <el-form-item label="题目样例">
+          <div class="samples-editor">
+            <div v-for="(s, i) in form.samples" :key="i" class="sample-row">
+              <div class="sample-head">
+                <span class="sample-badge mono">样例 {{ i + 1 }}</span>
+                <el-button link type="danger" size="small" @click="form.samples.splice(i, 1)">删除</el-button>
               </div>
-              <el-button size="small" @click="form.samples.push({ input: '', output: '' })">
-                + 添加样例
-              </el-button>
+              <div class="sample-io">
+                <el-input v-model="s.input" type="textarea" :rows="2" class="mono-area" placeholder="样例输入" />
+                <el-input v-model="s.output" type="textarea" :rows="2" class="mono-area" placeholder="样例输出" />
+              </div>
             </div>
-          </el-form-item>
-          <el-form-item label="标签">
-            <el-select v-model="form.tags" multiple filterable allow-create default-first-option
-              style="width: 100%" placeholder="选择或输入标签（回车创建）：动态规划/贪心/模拟…">
-              <el-option v-for="t in ['动态规划', '贪心', '模拟', '字符串', '数学', '二分', '图论']" :key="t" :label="t" :value="t" />
-            </el-select>
-          </el-form-item>
-          <el-form-item label="语言" required>
-            <el-checkbox-group v-model="form.languages">
-              <el-checkbox value="c">C</el-checkbox>
-              <el-checkbox value="cpp">C++</el-checkbox>
-              <el-checkbox value="java">Java</el-checkbox>
-              <el-checkbox value="python3">Python3</el-checkbox>
-              <el-checkbox value="js">JavaScript</el-checkbox>
-            </el-checkbox-group>
-          </el-form-item>
-          <el-form-item label="入口函数名">
+            <el-button size="small" @click="form.samples.push({ input: '', output: '' })">
+              + 添加样例
+            </el-button>
+          </div>
+        </el-form-item>
+
+        <el-form-item label="标签">
+          <el-select v-model="form.tags" multiple filterable allow-create default-first-option
+            style="width: 100%" placeholder="选择或输入标签（回车创建）：动态规划 / 贪心 / 模拟…">
+            <el-option v-for="t in ['动态规划', '贪心', '模拟', '字符串', '数学', '二分', '图论']" :key="t" :label="t" :value="t" />
+          </el-select>
+        </el-form-item>
+
+        <el-form-item label="允许提交的语言" required>
+          <el-checkbox-group v-model="form.languages">
+            <el-checkbox value="c">C</el-checkbox>
+            <el-checkbox value="cpp">C++</el-checkbox>
+            <el-checkbox value="java">Java</el-checkbox>
+            <el-checkbox value="python3">Python3</el-checkbox>
+            <el-checkbox value="js">JavaScript</el-checkbox>
+          </el-checkbox-group>
+        </el-form-item>
+
+        <el-form-item label="入口函数名">
+          <div class="field-stack">
             <el-input
               v-model="form.entryFunction"
               placeholder="JS 场景题填入口函数名（如 solve），留空为标准 IO 题"
-              style="width: 320px"
               maxlength="64"
+              class="mono-input"
             />
             <span class="entry-fn-hint">
               场景题模式：学生实现该函数，平台按「用例输入 = 参数列表 JSON」传参并比对返回值——如 solve(a,b) 的用例输入为 [1,2]；参数本身是数组时套一层，如 dedupe(arr) 为 [[1,2,3]]
             </span>
-          </el-form-item>
-          <el-form-item label="上架"><el-switch v-model="form.enabled" /></el-form-item>
-        </el-form>
-        <template #footer>
-          <el-button @click="dialogVisible = false">取消</el-button>
-          <el-button type="primary" :loading="saving" @click="save">保存</el-button>
-        </template>
-      </el-dialog>
+          </div>
+        </el-form-item>
 
-      <!-- 公告管理（教学场景：实验截止提醒） -->
-      <el-dialog v-model="noticeVisible" title="公告管理" width="min(560px, 94vw)">
-        <div style="display: flex; gap: 8px; margin-bottom: 12px">
-          <el-input v-model="noticeForm.title" placeholder="公告标题" style="width: 200px" />
-          <el-input v-model="noticeForm.content" placeholder="公告内容（实验截止时间等）" />
-          <el-button type="primary" :loading="noticePublishing" @click="publishNotice">发布</el-button>
+        <el-form-item label="上架状态" class="switch-item">
+          <div class="switch-row">
+            <el-switch v-model="form.enabled" />
+            <span class="field-hint">{{ form.enabled ? '已上架，学生可在题库中查看并提交' : '已下架，学生端暂不展示该题' }}</span>
+          </div>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="dialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="saving" @click="save">保存</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 公告管理（教学场景：实验截止提醒） -->
+    <el-dialog v-model="noticeVisible" title="公告管理" width="min(620px, 94vw)" class="problem-dialog" append-to-body>
+      <div class="notice-publish-box">
+        <div class="notice-box-title">发布新公告</div>
+        <el-input v-model="noticeForm.title" placeholder="公告标题" maxlength="100" />
+        <el-input v-model="noticeForm.content" type="textarea" :rows="3" placeholder="公告内容（实验截止时间、考场安排等）" />
+        <div class="notice-box-foot">
+          <span class="field-hint">发布后将在题库与公告页展示</span>
+          <el-button type="primary" :loading="noticePublishing" @click="publishNotice">发布公告</el-button>
         </div>
-        <el-table :data="notices" size="small" empty-text="暂无公告，填写标题与内容后点「发布」">
-          <el-table-column prop="title" label="标题" min-width="140" />
-          <el-table-column prop="content" label="内容" min-width="220" show-overflow-tooltip />
-          <el-table-column label="操作" width="70">
+      </div>
+      <div class="notice-list-head">
+        <span>历史公告</span>
+        <span class="mono notice-count">{{ notices.length }}</span>
+      </div>
+      <div class="notice-table-wrap">
+        <el-table :data="notices" size="small" empty-text="暂无公告，填写标题与内容后点「发布公告」">
+          <el-table-column prop="title" label="标题" min-width="140" show-overflow-tooltip />
+          <el-table-column prop="content" label="内容" min-width="200" show-overflow-tooltip />
+          <el-table-column label="操作" width="64" align="right">
             <template #default="{ row }">
-              <el-button link type="danger" @click="removeNotice(row)">删除</el-button>
+              <el-button link type="danger" size="small" @click="removeNotice(row)">删除</el-button>
             </template>
           </el-table-column>
         </el-table>
-      </el-dialog>
+      </div>
+    </el-dialog>
   </AdminShell>
 </template>
 
@@ -351,53 +425,342 @@ onMounted(load)
 </script>
 
 <style scoped>
-.id-cell {
-  font-size: 11px;
-  color: var(--oj-text-weak);
+.admin-table-shell {
+  background: var(--oj-card);
+  border: 1px solid var(--oj-border);
+  border-radius: var(--oj-radius);
+  box-shadow: var(--oj-shadow-sm);
+  overflow: hidden;
 }
-.admin-pager {
-  margin: 0;
-  padding: 10px 16px;
-  justify-content: flex-end;
-}
-.md-editor {
-  width: 100%;
+
+.table-toolbar {
   display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
   gap: 12px;
+  padding: 14px 18px;
+  background: #fbfcfe;
+  border-bottom: 1px solid var(--oj-border);
 }
-.samples-editor {
-  width: 100%;
-}
-.sample-row {
+.toolbar-left {
   display: flex;
+  align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 8px;
-  align-items: flex-start;
 }
-.md-pane {
-  flex: 1;
+.search-input {
+  width: 260px;
+}
+.reset-btn {
+  font-size: 12.5px;
+  color: var(--oj-text-sub);
+  margin-left: 0 !important;
+}
+.reset-btn:hover {
+  color: var(--oj-primary);
+}
+.total-text {
+  font-size: 12.5px;
+  color: var(--oj-text-sub);
+}
+.total-text b {
+  font-size: 13px;
+  color: var(--oj-text);
+  font-weight: 650;
+}
+
+.btn-icon {
+  margin-right: 5px;
+  flex-shrink: 0;
+}
+
+:deep(.el-table .el-button + .el-button) {
+  margin-left: 0;
+}
+:deep(.el-table th.el-table__cell) {
+  padding: 11px 0;
+}
+:deep(.el-table td.el-table__cell) {
+  padding: 13px 0;
+}
+
+.id-cell {
+  font-size: 12px;
+  color: var(--oj-text-sub);
+  font-variant-numeric: tabular-nums;
+}
+.problem-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 2px 0;
   min-width: 0;
 }
-.md-pane-title {
-  font-family: var(--oj-font-mono);
-  font-size: 9px;
-  letter-spacing: 0.1em;
+.problem-title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--oj-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.problem-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.problem-limits {
+  font-size: 11.5px;
   color: var(--oj-text-weak);
-  margin-bottom: 6px;
+  margin-right: 2px;
+}
+.mini-tag {
+  padding: 1px 7px;
+  border-radius: 5px;
+  background: var(--oj-gray-100);
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--oj-text-sub);
+}
+.diff-pip {
+  width: 5px;
+  height: 5px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+.pill-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.status-pill.is-on {
+  background: var(--oj-success-soft);
+  color: var(--oj-success);
+}
+.status-pill.is-off {
+  background: var(--oj-gray-100);
+  color: var(--oj-gray-500);
+}
+
+.row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+.row-actions :deep(.el-button.is-link) {
+  font-size: 12.5px;
+  font-weight: 550;
+}
+
+.admin-pager {
+  margin: 0;
+  padding: 12px 18px !important;
+  justify-content: flex-end;
+}
+
+/* ---------- 弹窗内部排版 ---------- */
+.form-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.field-hint {
+  display: block;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--oj-text-sub);
+}
+.field-stack {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  gap: 6px;
+}
+.mono-input :deep(input),
+.mono-area :deep(textarea) {
+  font-family: var(--oj-font-mono);
+}
+
+.md-editor {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.md-pane {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--oj-border);
+  border-radius: 10px;
+  background: var(--oj-gray-50);
 }
 .md-pane.preview {
-  background: var(--oj-bg);
-  border: 1px solid var(--oj-border);
-  padding: 12px;
-  max-height: 260px;
-  overflow: auto;
+  background: var(--oj-card);
 }
-/* 入口函数名说明：小字放输入框下方，说明场景题协议 */
-.entry-fn-hint {
-  display: block;
-  margin-top: 4px;
-  font-size: 10.5px;
-  line-height: 1.6;
-  color: var(--oj-text-weak);
+.md-pane-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--oj-text-sub);
+  margin-bottom: 8px;
+}
+.md-source :deep(textarea) {
+  font-family: var(--oj-font-mono);
+  font-size: 12.5px;
+  line-height: 1.65;
+}
+.preview-body {
+  height: 256px;
+  overflow: auto;
+  padding-right: 4px;
+  font-size: 13px;
+}
+
+.samples-editor {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+.sample-row {
+  width: 100%;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--oj-border);
+  border-radius: 9px;
+  background: var(--oj-gray-50);
+}
+.sample-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.sample-badge {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--oj-text-sub);
+}
+.sample-io {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.switch-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.notice-publish-box {
+  padding: 14px 16px 16px;
+  border: 1px solid var(--oj-border);
+  border-radius: 11px;
+  background: var(--oj-gray-50);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.notice-box-title {
+  font-size: 13.5px;
+  font-weight: 650;
+  color: var(--oj-text);
+}
+.notice-box-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.notice-list-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 18px 0 10px;
+  font-size: 13.5px;
+  font-weight: 650;
+  color: var(--oj-text);
+}
+.notice-count {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--oj-gray-100);
+  color: var(--oj-text-sub);
+}
+.notice-table-wrap {
+  border: 1px solid var(--oj-border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+@media (max-width: 700px) {
+  .table-toolbar {
+    padding: 12px 14px;
+  }
+  .toolbar-left {
+    width: 100%;
+  }
+  .search-input {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+  .toolbar-right {
+    display: none;
+  }
+  .form-grid-3 {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .md-editor,
+  .sample-io {
+    grid-template-columns: 1fr;
+  }
+  .admin-pager {
+    justify-content: center;
+    overflow-x: auto;
+  }
+}
+</style>
+
+<style>
+.problem-dialog .el-form-item__label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--oj-gray-700);
+  padding-bottom: 6px !important;
+  line-height: 1.4;
+}
+.problem-dialog .el-form-item {
+  margin-bottom: 18px;
+}
+.problem-dialog .el-dialog__footer {
+  padding-top: 16px;
+  border-top: 1px solid var(--oj-border);
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.problem-dialog .el-dialog__footer .el-button + .el-button {
+  margin-left: 0;
 }
 </style>

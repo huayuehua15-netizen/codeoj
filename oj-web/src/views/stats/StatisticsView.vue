@@ -2,67 +2,66 @@
   <div class="report">
     <header class="report-head">
       <div class="report-title-block">
-        <h1 class="page-head-title">学习统计</h1>
-        <p class="page-head-sub">难度覆盖、判题状态与七日趋势。数据按全部历史提交统计。</p>
+        <h1 class="page-title">学习统计</h1>
+        <p class="page-sub">难度覆盖、判题状态与提交趋势。数据按全部历史提交统计。</p>
       </div>
     </header>
 
-    <p class="summary-line" aria-label="数据摘要">
-      <span><b>{{ stat.acceptRate }}%</b> 通过率</span>
-      <span><b>{{ stat.solvedCount }}</b> 已解</span>
-      <span><b>{{ coverageRate }}%</b> 覆盖率</span>
-      <span><b>{{ submitPerSolved }}</b> 次提交 / 题</span>
-    </p>
-
-    <!-- 01 难度攻克 -->
-    <section class="block">
-      <div class="block-head">
-        <h2 class="block-title">难度覆盖</h2>
-      </div>
-      <p class="block-hint">进度条表示该难度下已通过的题占该难度在架题总数的比例。</p>
-
-      <div class="diff-list">
-        <div v-for="d in stat.byDifficulty" :key="d.difficulty" class="diff-row">
-          <span class="diff-name">
-            <span class="oj-diff" :class="`diff-${d.difficulty}`">{{ d.difficultyLabel }}</span>
-          </span>
-          <span class="diff-figure serif-num">
-            {{ d.availableSolvedCount }}<i>/</i><small>{{ d.totalCount }}</small>
-          </span>
-          <span class="diff-track" aria-hidden="true">
-            <span
-              class="diff-fill"
-              :class="`fill-${d.difficulty}`"
-              :style="{ width: `${d.totalCount ? Math.round((d.availableSolvedCount / d.totalCount) * 100) : 0}%` }"
-            />
-          </span>
-          <span class="diff-stats">
-            <span>提交 <b class="tabular">{{ d.submit }}</b></span>
-            <span>通过 <b class="tabular">{{ d.accepted }}</b></span>
-            <span>通过率 <b :class="rateClass(d.acceptRate)" class="tabular">{{ d.acceptRate }}%</b></span>
-          </span>
+    <!-- 4 张核心指标卡 -->
+    <div class="kpi-grid" aria-label="数据摘要">
+      <div class="kpi-card">
+        <span class="kpi-icon tone-blue" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        </span>
+        <div>
+          <p class="kpi-label">总通过率</p>
+          <p class="kpi-value">{{ stat.acceptRate }}<small>%</small></p>
+          <p class="kpi-foot">通过 {{ stat.totalAccepted }} / {{ stat.totalSubmit }} 次提交</p>
         </div>
-        <el-empty v-if="!stat.byDifficulty.length && !loading" description="暂无难度数据" />
       </div>
-    </section>
 
-    <!-- 02/03 图表 -->
-    <div class="chart-grid">
-      <section class="block">
-        <div class="block-head">
-          <h2 class="block-title">判题状态分布</h2>
+      <div class="kpi-card">
+        <span class="kpi-icon tone-green" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.3 5.9.9-4.2 4.1 1 5.8L12 16.4 6.7 19.1l1-5.8L3.5 9.2l5.9-.9L12 3z"/></svg>
+        </span>
+        <div>
+          <p class="kpi-label">已解题目</p>
+          <p class="kpi-value">{{ stat.solvedCount }}<small>题</small></p>
+          <p class="kpi-foot">累计尝试过 {{ stat.attemptedCount }} 题</p>
         </div>
-        <p class="block-hint">WA 多说明逻辑有问题，TLE 多说明复杂度不够。</p>
-        <div v-show="stat.byStatus.length" ref="statusChart" class="chart"></div>
-        <el-empty
-          v-if="!loading && !stat.byStatus.length"
-          description="还没有判题结果，提交一次代码后这里会显示分布"
-        />
-      </section>
+      </div>
 
-      <section class="block">
+      <div class="kpi-card">
+        <span class="kpi-icon tone-indigo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M3 12h18M3 20h18"/><path d="M7 12v8"/></svg>
+        </span>
+        <div>
+          <p class="kpi-label">题库覆盖率</p>
+          <p class="kpi-value">{{ coverageRate }}<small>%</small></p>
+          <p class="kpi-foot">在架已解 {{ stat.availableSolvedCount }} / {{ totalProblems }} 题</p>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <span class="kpi-icon tone-orange" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>
+        </span>
+        <div>
+          <p class="kpi-label">单题提交效率</p>
+          <p class="kpi-value">{{ submitPerSolved }}<small>次/题</small></p>
+          <p class="kpi-foot">平均每解一题所需提交次数</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 第一行图：趋势宽图 + 状态分布 -->
+    <div class="chart-row row-main">
+      <section class="block trend-block">
         <div class="block-head">
-          <h2 class="block-title">提交趋势</h2>
+          <div>
+            <h2 class="block-title">提交趋势</h2>
+            <p class="block-hint">柱状为提交数，折线为通过数。空档日期按 0 补齐。</p>
+          </div>
           <div class="range-switch" role="group" aria-label="趋势区间">
             <button
               v-for="opt in RANGE_OPTIONS"
@@ -77,38 +76,92 @@
             </button>
           </div>
         </div>
-        <p class="block-hint">柱状为提交数，折线为通过数。空档日期按 0 补齐。</p>
         <div ref="trendChart" class="chart"></div>
       </section>
 
       <section class="block">
         <div class="block-head">
-          <h2 class="block-title">能力雷达</h2>
+          <div>
+            <h2 class="block-title">判题状态分布</h2>
+            <p class="block-hint">WA 多说明逻辑有问题，TLE 多说明复杂度不够。</p>
+          </div>
         </div>
-        <p class="block-hint">各难度解题率与总体通过率，面积越满说明覆盖越均衡。</p>
+        <div v-show="stat.byStatus.length" ref="statusChart" class="chart"></div>
+        <el-empty
+          v-if="!loading && !stat.byStatus.length"
+          description="还没有判题结果，提交一次代码后这里会显示分布"
+        />
+      </section>
+    </div>
+
+    <!-- 第二行：难度覆盖 + 能力雷达 -->
+    <div class="chart-row row-sub">
+      <section class="block">
+        <div class="block-head">
+          <div>
+            <h2 class="block-title">难度覆盖</h2>
+            <p class="block-hint">进度条表示该难度下已通过的题占该难度在架题总数的比例。</p>
+          </div>
+        </div>
+
+        <div class="diff-list">
+          <div v-for="d in stat.byDifficulty" :key="d.difficulty" class="diff-row">
+            <div class="diff-top">
+              <span class="oj-diff" :class="`diff-${d.difficulty}`">{{ d.difficultyLabel }}</span>
+              <span class="diff-figure serif-num">
+                {{ d.availableSolvedCount }}<i>/</i><small>{{ d.totalCount }}</small>
+              </span>
+            </div>
+            <span class="diff-track" aria-hidden="true">
+              <span
+                class="diff-fill"
+                :class="`fill-${d.difficulty}`"
+                :style="{ width: `${d.totalCount ? Math.round((d.availableSolvedCount / d.totalCount) * 100) : 0}%` }"
+              />
+            </span>
+            <span class="diff-stats">
+              <span>提交 <b class="tabular">{{ d.submit }}</b></span>
+              <span>通过 <b class="tabular">{{ d.accepted }}</b></span>
+              <span>通过率 <b :class="rateClass(d.acceptRate)" class="tabular">{{ d.acceptRate }}%</b></span>
+            </span>
+          </div>
+          <el-empty v-if="!stat.byDifficulty.length && !loading" description="暂无难度数据" />
+        </div>
+      </section>
+
+      <section class="block">
+        <div class="block-head">
+          <div>
+            <h2 class="block-title">能力雷达</h2>
+            <p class="block-hint">各难度解题率与总体通过率，面积越满说明覆盖越均衡。</p>
+          </div>
+        </div>
         <div ref="radarChart" class="chart"></div>
       </section>
     </div>
 
-    <!-- 05 明细 -->
+    <!-- 明细表 -->
     <section class="block table-block">
       <div class="block-head">
-        <h2 class="block-title">难度明细</h2>
+        <div>
+          <h2 class="block-title">难度明细</h2>
+          <p class="block-hint">按难度统计的提交与通过明细。</p>
+        </div>
       </div>
       <el-table :data="stat.byDifficulty" v-loading="loading" row-key="difficulty" empty-text="暂无难度数据">
-        <el-table-column prop="difficultyLabel" label="难度" width="100">
+        <el-table-column prop="difficultyLabel" label="难度" width="110">
           <template #default="{ row }">
             <span class="oj-diff" :class="`diff-${row.difficulty}`">{{ row.difficultyLabel }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="在架已解 / 总题" width="150">
+        <el-table-column label="在架已解 / 总题" width="160">
           <template #default="{ row }">
             <span class="tabular">{{ row.availableSolvedCount }} / {{ row.totalCount }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="submit" label="提交次数" width="110" />
-        <el-table-column prop="accepted" label="通过次数" width="110" />
-        <el-table-column label="通过率" min-width="220">
+        <el-table-column prop="submit" label="提交次数" width="120" />
+        <el-table-column prop="accepted" label="通过次数" width="120" />
+        <el-table-column label="通过率" min-width="200">
           <template #default="{ row }">
             <div class="tbl-rate">
               <span class="rate-track" aria-hidden="true">
@@ -234,10 +287,10 @@ function renderStatusChart() {
     series: [
       {
         type: 'pie',
-        radius: ['44%', '68%'],
-        center: ['50%', '43%'],
+        radius: ['52%', '74%'],
+        center: ['50%', '42%'],
         avoidLabelOverlap: true,
-        itemStyle: { borderRadius: 0, borderColor: cardBg, borderWidth: 2 },
+        itemStyle: { borderRadius: 6, borderColor: cardBg, borderWidth: 3 },
         label: { show: false },
         emphasis: { label: { show: true, fontSize: 13, fontWeight: 'bold' } },
         data: stat.value.byStatus.map((s) => ({
@@ -282,12 +335,12 @@ function renderTrendChart() {
       data: rows.map((t) => t.date.slice(5)),
       axisTick: { show: false },
       axisLine: { lineStyle: { color: axisLine } },
-      axisLabel: { color: labelColor, fontSize: 10, interval: labelInterval },
+      axisLabel: { color: labelColor, fontSize: 11, interval: labelInterval },
     },
     yAxis: {
       type: 'value',
       minInterval: 1,
-      axisLabel: { color: labelColor, fontSize: 10 },
+      axisLabel: { color: labelColor, fontSize: 11 },
       splitLine: { lineStyle: { color: axisLine, type: 'dotted' } },
     },
     series: [
@@ -295,8 +348,8 @@ function renderTrendChart() {
         name: '提交',
         type: 'bar',
         data: rows.map((t) => t.total),
-        barWidth: rows.length > 45 ? '60%' : '36%',
-        itemStyle: { color: cssVar('--oj-primary'), borderRadius: 0 },
+        barWidth: rows.length > 45 ? '60%' : '40%',
+        itemStyle: { color: cssVar('--oj-primary'), borderRadius: [4, 4, 0, 0] },
       },
       {
         name: '通过',
@@ -306,7 +359,7 @@ function renderTrendChart() {
         symbol: rows.length > 45 ? 'none' : 'circle',
         symbolSize: 5,
         itemStyle: { color: cssVar('--oj-success') },
-        lineStyle: { width: 2 },
+        lineStyle: { width: 2.5 },
       },
     ],
   }, true)
@@ -348,7 +401,7 @@ function renderRadarChart() {
       ],
       radius: '62%',
       center: ['50%', '48%'],
-      axisName: { color: labelColor, fontSize: 10 },
+      axisName: { color: labelColor, fontSize: 12 },
       splitLine: { lineStyle: { color: axisLine } },
       splitArea: { show: false },
       axisLine: { lineStyle: { color: axisLine } },
@@ -360,7 +413,7 @@ function renderRadarChart() {
           {
             value: [solveRate(1), solveRate(2), solveRate(3), stat.value.acceptRate],
             name: '能力覆盖',
-            areaStyle: { color: cssVar('--oj-primary-soft') },
+            areaStyle: { color: cssVar('--oj-primary-soft'), opacity: 0.9 },
             lineStyle: { color: cssVar('--oj-primary'), width: 2 },
             itemStyle: { color: cssVar('--oj-primary') },
             symbolSize: 4,
@@ -406,134 +459,210 @@ onUnmounted(() => {
 
 <style scoped>
 .report {
-  max-width: 1120px;
+  max-width: 1180px;
   margin: 0 auto;
-  padding: 36px 32px 64px;
+  padding: 36px 32px 72px;
 }
 
 .report-head {
-  padding-bottom: 13px;
-  border-bottom: 1px solid var(--oj-border);
-  margin-bottom: 14px;
+  margin-bottom: 22px;
 }
-.report-title-block {
-  min-width: 0;
+.page-title {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 730;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+  color: var(--oj-text);
 }
-
-.summary-line {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 0;
-  margin: 0 0 8px;
-  font-size: 11px;
+.page-sub {
+  margin: 8px 0 0;
+  font-size: 13.5px;
   color: var(--oj-text-sub);
 }
-.summary-line span {
-  padding: 0 14px;
-  border-left: 1px solid var(--oj-border);
+
+/* ---------- KPI 卡 ---------- */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
 }
-.summary-line span:first-child {
-  padding-left: 0;
-  border-left: 0;
+.kpi-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 20px 22px;
+  background: var(--oj-card);
+  border: 1px solid var(--oj-border);
+  border-radius: var(--oj-radius);
+  box-shadow: var(--oj-shadow-sm);
+  transition: box-shadow var(--oj-duration) var(--oj-ease), transform var(--oj-duration) var(--oj-ease);
 }
-.summary-line b {
-  margin-right: 3px;
+.kpi-card:hover {
+  box-shadow: var(--oj-shadow);
+  transform: translateY(-1px);
+}
+.kpi-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.tone-blue { background: var(--oj-primary-soft); color: var(--oj-primary); }
+.tone-green { background: var(--oj-success-soft); color: var(--oj-success); }
+.tone-indigo { background: #f1efff; color: #6366f1; }
+.tone-orange { background: var(--oj-warning-soft); color: var(--oj-warning); }
+
+.kpi-label {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 550;
+  color: var(--oj-text-sub);
+}
+.kpi-value {
+  margin: 4px 0 0;
   font-family: var(--oj-font-mono);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.04em;
   color: var(--oj-text);
+  font-variant-numeric: tabular-nums;
+}
+.kpi-value small {
+  margin-left: 4px;
+  font-family: var(--oj-font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--oj-text-sub);
+}
+.kpi-foot {
+  margin: 6px 0 0;
+  font-size: 11.5px;
+  color: var(--oj-text-weak);
+}
+
+/* ---------- 图表与卡片 ---------- */
+.chart-row {
+  display: grid;
+  gap: 18px;
+  margin-top: 18px;
+}
+.row-main {
+  grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
+}
+.row-sub {
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
 }
 
 .block {
-  margin-top: 24px;
-  padding: 16px 0 0;
-  border-top: 1px solid var(--oj-border);
+  background: var(--oj-card);
+  border: 1px solid var(--oj-border);
+  border-radius: var(--oj-radius);
+  box-shadow: var(--oj-shadow-sm);
+  padding: 22px 24px 18px;
+  min-width: 0;
 }
 .block-head {
   display: flex;
-  align-items: baseline;
-  gap: 12px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--oj-border);
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
 }
 .block-title {
   margin: 0;
-  font-size: 16px;
+  font-size: 16.5px;
   font-weight: 700;
   letter-spacing: -0.02em;
 }
 .block-hint {
-  margin: 7px 0 14px;
-  font-size: 10.5px;
-  color: var(--oj-text-weak);
+  margin: 5px 0 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--oj-text-sub);
 }
 
-/* 趋势区间切换：与标题同一行右对齐，用最轻的按钮样式不抢图表焦点 */
 .range-switch {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 2px;
-  margin-left: auto;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--oj-gray-100);
 }
 .range-btn {
-  padding: 2px 9px;
+  padding: 5px 11px;
   font-family: inherit;
-  font-size: 11px;
+  font-size: 12px;
+  font-weight: 500;
   color: var(--oj-text-sub);
   background: transparent;
-  border: 1px solid transparent;
-  border-radius: 2px;
+  border: 0;
+  border-radius: 7px;
   cursor: pointer;
-  transition: color 0.12s, background 0.12s, border-color 0.12s;
+  transition: color var(--oj-duration) var(--oj-ease), background var(--oj-duration) var(--oj-ease);
 }
 .range-btn:hover {
   color: var(--oj-text);
-  background: var(--oj-bg);
 }
 .range-btn.is-active {
   color: var(--oj-primary);
-  border-color: var(--oj-primary);
-  background: var(--oj-primary-soft);
+  background: var(--oj-card);
   font-weight: 600;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
 }
 
-/* 难度：条状读数 */
+.chart {
+  width: 100%;
+  height: 290px;
+}
+
+/* 难度覆盖条状读数 */
 .diff-list {
-  border-top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding-top: 6px;
 }
 .diff-row {
-  display: grid;
-  grid-template-columns: 80px 110px minmax(0, 1fr) 260px;
-  gap: 24px;
-  align-items: center;
-  padding: 13px 0;
-  border-bottom: 1px solid var(--oj-border);
+  padding: 14px 16px;
+  border-radius: 11px;
+  background: #f8fafc;
+  border: 1px solid var(--oj-border);
 }
-.diff-row:last-child {
-  border-bottom: 0;
-}
-.diff-name {
-  font-size: 12.5px;
+.diff-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 10px;
 }
 .diff-figure {
-  font-size: 24px;
+  font-size: 22px;
   line-height: 1;
   color: var(--oj-text);
 }
 .diff-figure i {
   font-style: normal;
-  color: var(--oj-gray-300);
-  margin: 0 3px;
-  font-size: 14px;
+  color: var(--oj-text-weak);
+  margin: 0 5px;
+  font-size: 15px;
+  font-weight: 400;
 }
 .diff-figure small {
   font-size: 13px;
   color: var(--oj-text-sub);
 }
 .diff-track {
-  height: 6px;
+  height: 7px;
   border-radius: 99px;
-  background: var(--oj-gray-100);
+  background: var(--oj-gray-200);
   display: block;
   overflow: hidden;
 }
@@ -548,9 +677,10 @@ onUnmounted(() => {
 .fill-3 { background: var(--oj-danger); }
 .diff-stats {
   display: flex;
-  justify-content: flex-end;
-  gap: 14px;
-  font-size: 10px;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin-top: 10px;
+  font-size: 12px;
   color: var(--oj-text-sub);
 }
 .diff-stats b {
@@ -558,26 +688,14 @@ onUnmounted(() => {
   color: var(--oj-text);
 }
 
-.chart-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 18px 32px;
-  margin-top: 0;
-}
-.chart-grid .block {
-  margin-top: 22px;
-}
-.chart {
-  width: 100%;
-  height: 300px;
-}
+/* 明细表 */
 .table-block {
-  padding: 16px 0 0;
+  margin-top: 18px;
+  padding: 22px 24px 14px;
 }
 .table-block .block-head {
-  padding: 0 0 8px;
+  margin-bottom: 8px;
 }
-
 .tbl-rate {
   display: flex;
   align-items: center;
@@ -585,30 +703,56 @@ onUnmounted(() => {
 }
 .rate-track {
   flex: 1;
-  max-width: 150px;
-  height: 2px;
-  background: var(--oj-gray-200);
+  max-width: 160px;
+  height: 6px;
+  border-radius: 99px;
+  background: var(--oj-gray-100);
+  overflow: hidden;
 }
 .rate-fill {
   display: block;
   height: 100%;
+  border-radius: 99px;
 }
 
-@media (max-width: 1000px) {
-  .diff-row {
-    grid-template-columns: 70px 1fr;
-    gap: 10px 16px;
+@media (max-width: 1080px) {
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .diff-track {
-    grid-column: 2;
-  }
-  .diff-stats {
-    grid-column: 2;
-    justify-content: flex-start;
-  }
-  .chart-grid {
+  .row-main,
+  .row-sub {
     grid-template-columns: 1fr;
-    gap: 0;
+  }
+}
+@media (max-width: 700px) {
+  .report {
+    padding: 24px 16px 52px;
+  }
+  .page-title {
+    font-size: 26px;
+  }
+  .kpi-grid {
+    gap: 10px;
+  }
+  .kpi-card {
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px;
+  }
+  .kpi-value {
+    font-size: 24px;
+  }
+  .kpi-foot {
+    font-size: 11px;
+  }
+  .block {
+    padding: 18px 16px 14px;
+  }
+  .chart {
+    height: 250px;
+  }
+  .table-block {
+    overflow-x: auto;
   }
 }
 </style>

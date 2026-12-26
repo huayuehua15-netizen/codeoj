@@ -7,45 +7,65 @@
           管理公开资料、登录安全与在线编辑器偏好。账号资料写回服务端，编辑器偏好只保存在当前浏览器。
         </p>
       </div>
-      <router-link class="back-link" to="/profile">返回个人中心</router-link>
+      <router-link class="back-link" to="/profile">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M19 12H5M11 18l-6-6 6-6" />
+        </svg>
+        返回个人中心
+      </router-link>
     </header>
 
-    <section class="identity-strip" aria-label="当前账号">
-      <button
-        class="avatar-button"
-        type="button"
-        :disabled="uploadingAvatar"
-        aria-label="更换头像"
-        @click="avatarInput?.click()"
-      >
-        <img v-if="avatarUrl" class="avatar avatar-img" :src="avatarUrl" alt="我的头像" />
-        <span v-else class="avatar">{{ initial }}</span>
-        <span class="avatar-mask" aria-hidden="true">{{ uploadingAvatar ? '上传中…' : '更换' }}</span>
-      </button>
-      <input
-        ref="avatarInput"
-        type="file"
-        accept="image/png,image/jpeg,image/webp"
-        class="visually-hidden"
-        tabindex="-1"
-        @change="onAvatarFile"
-      />
-      <div class="identity-copy">
-        <div class="identity-name">
-          <strong>{{ userStore.username || '未登录' }}</strong>
-          <span class="role-text">{{ roleLabel }}</span>
+    <section class="identity-strip" aria-label="当前账号与头像">
+      <div class="identity-left">
+        <button
+          class="avatar-button"
+          type="button"
+          :disabled="uploadingAvatar"
+          aria-label="更换头像"
+          @click="avatarInput?.click()"
+        >
+          <img v-if="avatarUrl" class="avatar avatar-img" :src="avatarUrl" alt="我的头像" />
+          <span v-else class="avatar">{{ initial }}</span>
+          <span class="avatar-mask" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14.5 4h-5L7.8 6.5H4.5A2.5 2.5 0 0 0 2 9v8a2.5 2.5 0 0 0 2.5 2.5h15A2.5 2.5 0 0 0 22 17V9a2.5 2.5 0 0 0-2.5-2.5h-3.3L14.5 4z" />
+              <circle cx="12" cy="12.5" r="3.5" />
+            </svg>
+            <span>{{ uploadingAvatar ? '上传中…' : '更换' }}</span>
+          </span>
+        </button>
+        <input
+          ref="avatarInput"
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          class="visually-hidden"
+          tabindex="-1"
+          @change="onAvatarFile"
+        />
+        <div class="identity-copy">
+          <div class="identity-name">
+            <strong>{{ userStore.username || '未登录' }}</strong>
+            <span class="role-text">{{ roleLabel }}</span>
+            <span class="identity-state"><i aria-hidden="true" />已登录</span>
+          </div>
+          <p class="identity-meta">
+            <span class="mono">ID #{{ info?.userId ?? userStore.userId }}</span>
+            <span class="sep" aria-hidden="true">·</span>
+            <span>{{ info?.email || '邮箱未设置' }}</span>
+          </p>
         </div>
-        <p class="identity-meta">
-          ID {{ info?.userId ?? userStore.userId }}
-          <span aria-hidden="true">·</span>
-          {{ info?.email || '邮箱未设置' }}
-        </p>
       </div>
-      <span class="identity-state">已登录</span>
+      <div class="avatar-upload-side">
+        <el-button :loading="uploadingAvatar" :disabled="uploadingAvatar" @click="avatarInput?.click()">
+          上传头像
+        </el-button>
+        <p class="avatar-hint">支持 JPG / PNG / WebP 图片，原图大小不超过 5MB</p>
+      </div>
     </section>
 
     <div class="settings-layout">
       <nav class="settings-nav" aria-label="设置分区">
+        <p class="nav-caption">设置导航</p>
         <button
           v-for="item in SECTION_LINKS"
           :key="item.id"
@@ -55,7 +75,19 @@
           :aria-current="activeSection === item.id ? 'location' : undefined"
           @click="jumpTo(item.id)"
         >
-          {{ item.label }}
+          <svg v-if="item.id === 'account'" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="8" r="3.5" /><path d="M5 20a7 7 0 0 1 14 0" />
+          </svg>
+          <svg v-else-if="item.id === 'security'" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="4.5" y="10.5" width="15" height="10" rx="2" /><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5" /><line x1="12" y1="14.5" x2="12" y2="17" />
+          </svg>
+          <svg v-else-if="item.id === 'editor'" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="16 18 22 12 16 6" /><polyline points="8 6 2 12 8 18" /><line x1="14.5" y1="4" x2="9.5" y2="20" />
+          </svg>
+          <svg v-else viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <ellipse cx="12" cy="5.5" rx="7.5" ry="3" /><path d="M4.5 5.5v13c0 1.66 3.36 3 7.5 3s7.5-1.34 7.5-3v-13" /><path d="M4.5 12c0 1.66 3.36 3 7.5 3s7.5-1.34 7.5-3" />
+          </svg>
+          <span>{{ item.label }}</span>
         </button>
       </nav>
 
@@ -64,8 +96,8 @@
           <div class="panel-head">
             <div>
               <h2>账号资料</h2>
+              <p class="panel-desc">公开昵称、联系邮箱与个人主页签名。用户名与账号角色由平台分配，不可自行修改。</p>
             </div>
-            <span class="panel-note">用户名与角色不可修改</span>
           </div>
 
           <div class="field-grid">
@@ -108,8 +140,8 @@
           <div class="panel-head">
             <div>
               <h2>登录安全</h2>
+              <p class="panel-desc">定期更换密码有助于保护账号安全。密码修改成功后当前令牌立即失效。</p>
             </div>
-            <span class="panel-note">密码修改后当前令牌立即失效</span>
           </div>
 
           <div class="field-grid">
@@ -149,44 +181,65 @@
           <div class="panel-head">
             <div>
               <h2>编辑器偏好</h2>
+              <p class="panel-desc">自定义题目详情页在线代码编辑器的默认语言、字号与缩进方式，修改后立即生效。</p>
             </div>
-            <span class="panel-note">仅保存在当前浏览器</span>
           </div>
 
-          <div class="pref-grid">
-            <div class="field">
-              <span class="field-label">默认语言</span>
-              <el-select v-model="prefs.defaultLanguage" class="full-select" aria-label="默认编程语言">
-                <el-option v-for="item in LANGUAGE_OPTIONS" :key="item.value" :label="item.label" :value="item.value" />
-              </el-select>
-            </div>
-
-            <div class="field">
-              <span class="field-label">字号 <b class="mono pref-value">{{ prefs.fontSize }}px</b></span>
-              <div class="range-row">
-                <el-slider v-model="prefs.fontSize" :min="FONT_SIZE_MIN" :max="FONT_SIZE_MAX" :step="1" :show-tooltip="false" />
-                <span class="range-scale mono">{{ FONT_SIZE_MIN }}–{{ FONT_SIZE_MAX }}</span>
+          <div class="pref-list">
+            <div class="setting-row">
+              <div class="setting-copy">
+                <span class="setting-label">默认语言</span>
+                <p class="setting-desc">进入题目详情页时默认选中的编程语言</p>
+              </div>
+              <div class="setting-control">
+                <el-select v-model="prefs.defaultLanguage" class="lang-select" aria-label="默认编程语言">
+                  <el-option v-for="item in LANGUAGE_OPTIONS" :key="item.value" :label="item.label" :value="item.value" />
+                </el-select>
               </div>
             </div>
 
-            <div class="field">
-              <span class="field-label">缩进宽度</span>
-              <el-radio-group v-model="prefs.tabSize" aria-label="缩进宽度">
-                <el-radio v-for="size in TAB_SIZE_OPTIONS" :key="size" :value="size">{{ size }} 空格</el-radio>
-              </el-radio-group>
+            <div class="setting-row">
+              <div class="setting-copy">
+                <span class="setting-label">编辑器字号</span>
+                <p class="setting-desc">调整代码字号，范围为 {{ FONT_SIZE_MIN }}–{{ FONT_SIZE_MAX }}px</p>
+              </div>
+              <div class="setting-control range-control">
+                <span class="pref-value mono tabular">{{ prefs.fontSize }}<small>px</small></span>
+                <div class="range-row">
+                  <el-slider v-model="prefs.fontSize" :min="FONT_SIZE_MIN" :max="FONT_SIZE_MAX" :step="1" :show-tooltip="false" />
+                </div>
+              </div>
             </div>
 
-            <div class="field">
-              <span class="field-label">编辑器选项</span>
-              <div class="switch-list">
-                <label class="switch-row">
-                  <span>自动换行</span>
-                  <el-switch v-model="prefs.wordWrap" />
-                </label>
-                <label class="switch-row">
-                  <span>代码地图</span>
-                  <el-switch v-model="prefs.minimap" />
-                </label>
+            <div class="setting-row">
+              <div class="setting-copy">
+                <span class="setting-label">缩进宽度</span>
+                <p class="setting-desc">每次按下 Tab 键插入的空格数量</p>
+              </div>
+              <div class="setting-control">
+                <el-radio-group v-model="prefs.tabSize" aria-label="缩进宽度">
+                  <el-radio v-for="size in TAB_SIZE_OPTIONS" :key="size" :value="size">{{ size }} 空格</el-radio>
+                </el-radio-group>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-copy">
+                <span class="setting-label">自动换行</span>
+                <p class="setting-desc">代码超出一行宽度时自动折行显示</p>
+              </div>
+              <div class="setting-control">
+                <el-switch v-model="prefs.wordWrap" />
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-copy">
+                <span class="setting-label">代码地图</span>
+                <p class="setting-desc">在编辑器右侧显示代码缩略导航条</p>
+              </div>
+              <div class="setting-control">
+                <el-switch v-model="prefs.minimap" />
               </div>
             </div>
           </div>
@@ -194,7 +247,7 @@
           <div class="editor-preview">
             <div class="preview-head">
               <span>编辑器预览</span>
-              <span>{{ prefs.fontSize }}px · 缩进 {{ prefs.tabSize }}{{ prefs.wordWrap ? ' · 自动换行' : '' }}</span>
+              <span class="mono">{{ prefs.fontSize }}px · 缩进 {{ prefs.tabSize }}{{ prefs.wordWrap ? ' · 自动换行' : '' }}</span>
             </div>
             <pre
               class="preview-code"
@@ -209,10 +262,11 @@
           </div>
         </section>
 
-        <section id="local" class="settings-panel panel-quiet">
+        <section id="local" class="settings-panel">
           <div class="panel-head">
             <div>
               <h2>本地数据</h2>
+              <p class="panel-desc">管理仅保存在当前浏览器中的偏好数据，或重新同步服务端账号信息。</p>
             </div>
           </div>
           <div class="local-row">
@@ -222,7 +276,7 @@
             </p>
             <div class="local-actions">
               <el-button plain @click="refreshInfo">刷新账号资料</el-button>
-              <el-button text @click="resetPrefs">恢复默认</el-button>
+              <el-button plain @click="resetPrefs">恢复默认</el-button>
             </div>
           </div>
         </section>
@@ -464,70 +518,96 @@ async function refreshInfo() {
 
 <style scoped>
 .settings-page {
-  max-width: 1120px;
+  max-width: 1160px;
   margin: 0 auto;
-  padding: 36px 32px 80px;
+  padding: 28px 32px 80px;
 }
 
 .settings-head {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 24px;
-  margin-bottom: 24px;
+  gap: 16px 24px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
 }
 
 .settings-head h1 {
   margin: 0;
   color: var(--oj-text);
-  font-family: var(--oj-font-display);
-  font-size: 26px;
-  font-weight: 750;
+  font-family: var(--oj-font-sans);
+  font-size: 28px;
+  font-weight: 720;
+  line-height: 1.2;
   letter-spacing: -0.03em;
 }
 
 .settings-sub {
   max-width: 640px;
-  margin: 10px 0 0;
+  margin: 8px 0 0;
   color: var(--oj-text-sub);
-  font-size: 14px;
+  font-size: 13.5px;
   line-height: 1.7;
 }
 
 .back-link {
-  flex: none;
-  padding-bottom: 4px;
-  color: var(--oj-primary);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 9px;
+  background: var(--oj-card);
+  border: 1px solid var(--oj-border);
+  box-shadow: var(--oj-shadow-sm);
+  color: var(--oj-gray-700);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: none;
+  white-space: nowrap;
+  transition: border-color var(--oj-duration) var(--oj-ease), color var(--oj-duration) var(--oj-ease);
 }
 
 .back-link:hover {
-  text-decoration: underline;
+  border-color: var(--oj-border-strong);
+  color: var(--oj-primary);
 }
 
+/* ---------- 账号头像与当前身份卡 ---------- */
 .identity-strip {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 18px 20px;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  padding: 22px 26px;
   margin-bottom: 24px;
   background: var(--oj-card);
   border: 1px solid var(--oj-border);
-  border-radius: 4px;
+  border-radius: var(--oj-radius);
+  box-shadow: var(--oj-shadow-sm);
+}
+
+.identity-left {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-width: 0;
 }
 
 .avatar-button {
   position: relative;
   flex: none;
-  width: 58px;
-  height: 58px;
+  width: 96px;
+  height: 96px;
   padding: 0;
   overflow: hidden;
-  border: 1px solid var(--oj-border-strong);
+  border: 3px solid #ffffff;
+  outline: 1px solid var(--oj-border);
+  outline-offset: 0;
   border-radius: 50%;
-  background: var(--oj-gray-100);
+  background: linear-gradient(135deg, var(--oj-primary-soft), #dfe8ff);
+  box-shadow: 0 0 0 4px var(--oj-primary-softer);
   cursor: pointer;
 }
 
@@ -541,9 +621,9 @@ async function refreshInfo() {
   height: 100%;
   place-items: center;
   color: var(--oj-primary);
-  font-family: var(--oj-font-display);
-  font-size: 22px;
-  font-weight: 800;
+  font-family: var(--oj-font-sans);
+  font-size: 34px;
+  font-weight: 720;
 }
 
 .avatar-img {
@@ -552,14 +632,18 @@ async function refreshInfo() {
 
 .avatar-mask {
   position: absolute;
-  inset: auto 0 0;
-  padding: 4px 0;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
   color: #fff;
-  background: rgba(16, 24, 40, 0.68);
-  font-size: 10px;
-  text-align: center;
+  background: rgba(10, 17, 34, 0.68);
+  font-size: 12px;
+  font-weight: 500;
   opacity: 0;
-  transition: opacity 0.16s ease;
+  transition: opacity var(--oj-duration) var(--oj-ease);
 }
 
 .avatar-button:hover .avatar-mask,
@@ -574,77 +658,140 @@ async function refreshInfo() {
 .identity-name {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   flex-wrap: wrap;
 }
 
 .identity-name strong {
   color: var(--oj-text);
-  font-family: var(--oj-font-display);
-  font-size: 18px;
-  font-weight: 800;
+  font-family: var(--oj-font-sans);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
 }
 
 .role-text {
-  color: var(--oj-text-weak);
-  font-size: 10.5px;
-}
-
-.identity-meta {
-  margin: 5px 0 0;
-  color: var(--oj-text-sub);
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--oj-primary-soft);
+  color: var(--oj-primary);
   font-size: 12px;
-}
-
-.identity-meta span {
-  margin: 0 5px;
-  color: var(--oj-gray-400);
+  font-weight: 600;
 }
 
 .identity-state {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin-left: auto;
+  font-size: 12px;
   color: var(--oj-text-sub);
-  font-size: 10.5px;
-  white-space: nowrap;
 }
 
+.identity-state i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--oj-success);
+}
+
+.identity-meta {
+  margin: 8px 0 0;
+  color: var(--oj-text-sub);
+  font-size: 13px;
+  word-break: break-all;
+}
+
+.identity-meta .mono {
+  font-family: var(--oj-font-mono);
+  font-size: 12.5px;
+}
+
+.identity-meta .sep {
+  margin: 0 8px;
+  color: var(--oj-gray-300);
+}
+
+.avatar-upload-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.avatar-hint {
+  margin: 0;
+  color: var(--oj-text-sub);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* ---------- 左侧粘性导航 + 右侧分区卡片 ---------- */
 .settings-layout {
   display: grid;
-  grid-template-columns: 188px minmax(0, 1fr);
-  gap: 28px;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 26px;
   align-items: start;
 }
 
 .settings-nav {
   position: sticky;
-  top: 92px;
-  display: grid;
+  top: 88px;
+  display: flex;
+  flex-direction: column;
   gap: 4px;
-  padding: 4px 0;
+  padding: 10px;
+  background: var(--oj-card);
+  border: 1px solid var(--oj-border);
+  border-radius: 14px;
+  box-shadow: var(--oj-shadow-sm);
+}
+
+.nav-caption {
+  margin: 2px 10px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--oj-text-weak);
 }
 
 .settings-nav button {
-  padding: 9px 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
   border: 0;
-  background: none;
+  border-radius: 9px;
+  background: transparent;
   text-align: left;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--oj-text-sub);
+  font-family: var(--oj-font-sans);
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--oj-gray-600);
   cursor: pointer;
-  transition: color var(--oj-duration) var(--oj-ease);
+  transition: background var(--oj-duration) var(--oj-ease), color var(--oj-duration) var(--oj-ease);
+}
+
+.settings-nav button svg {
+  flex-shrink: 0;
+  opacity: 0.8;
 }
 
 .settings-nav button:hover {
+  background: var(--oj-gray-50);
   color: var(--oj-text);
 }
 
-.settings-nav button.active {
+.settings-nav button.active,
+.settings-nav button.active:hover {
+  background: var(--oj-primary-soft);
   color: var(--oj-primary);
-  background: none;
+  font-weight: 600;
+}
+
+.settings-nav button.active svg {
+  opacity: 1;
 }
 
 .settings-main {
@@ -656,15 +803,12 @@ async function refreshInfo() {
 
 .settings-panel {
   min-width: 0;
-  padding: 22px;
+  padding: 26px 28px;
   background: var(--oj-card);
   border: 1px solid var(--oj-border);
-  border-radius: 4px;
-  scroll-margin-top: 92px;
-}
-
-.panel-quiet {
-  background: var(--oj-gray-50);
+  border-radius: 14px;
+  box-shadow: var(--oj-shadow-sm);
+  scroll-margin-top: 88px;
 }
 
 .panel-head {
@@ -672,7 +816,9 @@ async function refreshInfo() {
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
+  padding-bottom: 18px;
   margin-bottom: 22px;
+  border-bottom: 1px solid var(--oj-border);
 }
 
 .panel-head > div {
@@ -680,93 +826,119 @@ async function refreshInfo() {
 }
 
 .panel-head h2 {
-  margin: 6px 0 0;
+  margin: 0;
   color: var(--oj-text);
-  font-family: var(--oj-font-display);
-  font-size: 22px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  font-family: var(--oj-font-sans);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
 }
 
-.panel-note {
-  padding-top: 4px;
+.panel-desc {
+  margin-top: 5px;
   color: var(--oj-text-sub);
-  font-family: var(--oj-font-mono);
-  font-size: 10px;
-  text-align: right;
+  font-size: 13px;
+  line-height: 1.65;
 }
 
 .field {
   display: grid;
-  gap: 7px;
-  margin-bottom: 16px;
+  gap: 8px;
+  margin-bottom: 18px;
 }
 
 .field-label {
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
   gap: 8px;
-  color: var(--oj-text);
-  font-size: 12px;
-  font-weight: 700;
+  flex-wrap: wrap;
+  color: var(--oj-gray-700);
+  font-size: 13.5px;
+  font-weight: 600;
 }
 
 .field-label small {
   color: var(--oj-text-sub);
-  font-size: 10px;
-  font-weight: 500;
+  font-size: 12px;
+  font-weight: 400;
 }
 
 .field-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 0 16px;
+  gap: 0 18px;
 }
 
 .field-grid .field {
   min-width: 0;
 }
 
+.settings-panel :deep(.el-input__wrapper),
+.settings-panel :deep(.el-select__wrapper) {
+  min-height: 40px;
+  border-radius: 8px;
+  padding-left: 13px;
+  padding-right: 13px;
+  font-size: 13.5px;
+}
+
+.settings-panel :deep(.el-textarea__inner) {
+  border-radius: 8px;
+  font-size: 13.5px;
+  line-height: 1.65;
+  padding: 10px 13px;
+}
+
+.settings-panel :deep(.el-button) {
+  height: 38px;
+  padding: 0 18px;
+  border-radius: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
 .panel-actions {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 12px 14px;
   flex-wrap: wrap;
-  margin-top: 6px;
+  margin-top: 8px;
 }
 
 .action-hint {
   color: var(--oj-text-sub);
-  font-size: 11px;
+  font-size: 12.5px;
   line-height: 1.6;
 }
 
 .security-note {
   display: flex;
   align-items: flex-start;
-  gap: 9px;
-  padding: 11px 12px;
-  margin: 2px 0 16px;
-  color: var(--oj-warning);
+  gap: 10px;
+  padding: 12px 14px;
+  margin: 2px 0 18px;
+  color: #b45309;
   background: var(--oj-warning-soft);
   border: 1px solid var(--oj-warning-border);
-  border-radius: var(--oj-radius-md);
-  font-size: 11px;
-  line-height: 1.6;
+  border-radius: 10px;
+  font-size: 12.5px;
+  line-height: 1.65;
 }
 
 .note-mark {
   display: grid;
   flex: none;
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
   place-items: center;
-  border: 1px solid currentColor;
+  border: 1.5px solid currentColor;
   border-radius: 50%;
   font-family: var(--oj-font-mono);
-  font-size: 10px;
-  font-weight: 800;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
 }
 
 .session-row {
@@ -774,78 +946,121 @@ async function refreshInfo() {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding-top: 18px;
-  margin-top: 20px;
+  padding-top: 20px;
+  margin-top: 24px;
   border-top: 1px solid var(--oj-border);
 }
 
 .session-title {
   margin: 0;
   color: var(--oj-text);
-  font-size: 12px;
-  font-weight: 800;
+  font-size: 14px;
+  font-weight: 650;
 }
 
 .session-sub {
   margin: 4px 0 0;
   color: var(--oj-text-sub);
-  font-size: 11px;
+  font-size: 12.5px;
   line-height: 1.6;
 }
 
-.pref-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 0 18px;
+/* ---------- 编辑器偏好 setting-row ---------- */
+.pref-list {
+  display: flex;
+  flex-direction: column;
 }
 
-.full-select {
-  width: 100%;
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--oj-gray-100);
 }
 
-.pref-value {
-  color: var(--oj-primary);
-  font-size: 11px;
-  font-weight: 700;
+.setting-row:first-child {
+  padding-top: 2px;
 }
 
-.range-row {
+.setting-copy {
+  min-width: 0;
+}
+
+.setting-label {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--oj-gray-700);
+}
+
+.setting-desc {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--oj-text-sub);
+}
+
+.setting-control {
+  flex-shrink: 0;
+}
+
+.lang-select {
+  width: 200px;
+}
+
+.range-control {
   display: flex;
   align-items: center;
   gap: 14px;
+  width: 280px;
+}
+
+.pref-value {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  min-width: 56px;
+  padding: 4px 9px;
+  border-radius: 7px;
+  background: var(--oj-primary-soft);
+  color: var(--oj-primary);
+  font-family: var(--oj-font-mono);
+  font-size: 13.5px;
+  font-weight: 650;
+}
+
+.pref-value small {
+  margin-left: 2px;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.range-row {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
 }
 
 .range-row :deep(.el-slider) {
   flex: 1;
 }
 
-.range-scale {
-  flex: none;
-  color: var(--oj-text-sub);
-  font-size: 10px;
+.setting-control :deep(.el-radio) {
+  margin-right: 16px;
+  height: 32px;
 }
 
-.switch-list {
-  display: flex;
-  align-items: center;
-  gap: 22px;
-  flex-wrap: wrap;
-  min-height: 32px;
-}
-
-.switch-row {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  color: var(--oj-text-sub);
-  font-size: 12px;
+.setting-control :deep(.el-radio:last-child) {
+  margin-right: 0;
 }
 
 .editor-preview {
   overflow: hidden;
-  margin-top: 6px;
+  margin-top: 20px;
   border: 1px solid var(--oj-code-border);
-  border-radius: var(--oj-radius-md);
+  border-radius: 10px;
   background: var(--oj-code-bg);
 }
 
@@ -854,10 +1069,16 @@ async function refreshInfo() {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 10px 14px;
+  padding: 10px 16px;
   color: var(--oj-code-text-sub);
+  background: var(--oj-code-bg-soft);
   border-bottom: 1px solid var(--oj-code-border);
-  font-size: 10px;
+  font-size: 12px;
+}
+
+.preview-head .mono {
+  font-family: var(--oj-font-mono);
+  font-size: 11.5px;
 }
 
 .preview-code {
@@ -880,22 +1101,26 @@ async function refreshInfo() {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 22px;
+  gap: 24px;
 }
 
 .local-copy {
-  max-width: 660px;
+  max-width: 520px;
   margin: 0;
   color: var(--oj-text-sub);
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.7;
 }
 
 .local-actions {
   display: flex;
   flex: none;
-  gap: 8px;
+  gap: 10px;
   flex-wrap: wrap;
+}
+
+.local-actions :deep(.el-button + .el-button) {
+  margin-left: 0;
 }
 
 .visually-hidden {
@@ -909,15 +1134,9 @@ async function refreshInfo() {
   border: 0;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 960px) {
   .settings-page {
-    padding: 36px 20px 64px;
-  }
-
-  .settings-head {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 12px;
+    padding: 26px 20px 64px;
   }
 
   .settings-layout {
@@ -927,95 +1146,155 @@ async function refreshInfo() {
 
   .settings-nav {
     position: static;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    padding: 0;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 8px;
+    padding: 8px;
+    scrollbar-width: none;
+  }
+
+  .settings-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .nav-caption {
+    display: none;
   }
 
   .settings-nav button {
+    flex: 0 0 auto;
+    width: auto;
+    justify-content: center;
+    padding: 8px 14px;
+    border-radius: 999px;
     border: 1px solid var(--oj-border);
-    border-left: 1px solid var(--oj-border);
-    border-radius: var(--oj-radius-pill);
     background: var(--oj-card);
-    padding: 7px 10px;
+    font-size: 13px;
+    white-space: nowrap;
   }
 
-  .settings-nav button.active {
-    border-color: var(--oj-primary);
-  }
-
-  .identity-strip {
-    flex-wrap: wrap;
-  }
-
-  .identity-state {
-    width: 100%;
-    margin-left: 74px;
+  .settings-nav button.active,
+  .settings-nav button.active:hover {
+    border-color: transparent;
+    background: var(--oj-primary-soft);
+    color: var(--oj-primary);
   }
 
   .settings-panel {
-    padding: 22px 18px;
-    scroll-margin-top: 80px;
+    scroll-margin-top: 112px;
+  }
+
+  .local-row {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 16px;
+  }
+}
+
+@media (max-width: 600px) {
+  .settings-page {
+    padding: 20px 16px 56px;
+  }
+
+  .settings-head {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .settings-head h1 {
+    font-size: 26px;
+  }
+
+  .identity-strip {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 18px;
+    padding: 20px 18px;
+  }
+
+  .identity-left {
+    gap: 16px;
+  }
+
+  .avatar-button {
+    width: 80px;
+    height: 80px;
+  }
+
+  .avatar {
+    font-size: 28px;
+  }
+
+  .avatar-upload-side {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--oj-gray-100);
+  }
+
+  .avatar-upload-side :deep(.el-button) {
+    margin-left: 0;
+    flex-shrink: 0;
+  }
+
+  .avatar-hint {
+    font-size: 12px;
+    flex: 1;
+    min-width: 180px;
+  }
+
+  .settings-panel {
+    padding: 20px 18px;
   }
 
   .panel-head {
     flex-direction: column;
-    gap: 6px;
+    gap: 10px;
+    margin-bottom: 18px;
   }
 
-  .panel-note {
-    padding: 0;
-    text-align: left;
-  }
-
-  .field-grid,
-  .pref-grid {
+  .field-grid {
     grid-template-columns: 1fr;
     gap: 0;
   }
 
-  .session-row,
-  .local-row {
+  .setting-row {
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 14px 0;
+  }
+
+  .setting-copy {
+    flex: 1 1 100%;
+  }
+
+  .range-control {
+    width: 100%;
+    max-width: 280px;
+  }
+
+  .lang-select {
+    width: 180px;
+  }
+
+  .setting-control :deep(.el-radio) {
+    margin-right: 14px;
+  }
+
+  .session-row {
     align-items: flex-start;
     flex-direction: column;
-  }
-
-  .local-actions {
-    flex: none;
-  }
-}
-
-@media (max-width: 560px) {
-  .settings-head h1 {
-    font-size: 30px;
-  }
-
-  .identity-strip {
-    gap: 12px;
-    padding: 15px;
-  }
-
-  .avatar-button {
-    width: 48px;
-    height: 48px;
-  }
-
-  .identity-state {
-    margin-left: 60px;
-  }
-
-  .settings-panel {
-    padding: 18px 14px;
-  }
-
-  .panel-actions :deep(.el-button) {
-    width: 100%;
   }
 
   .preview-head {
     align-items: flex-start;
     flex-direction: column;
+    gap: 3px;
   }
 }
 </style>

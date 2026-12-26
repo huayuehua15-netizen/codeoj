@@ -5,53 +5,53 @@
         <h1 class="problem-title">题库</h1>
         <p class="problem-sub">按难度、标签检索；点开即读题面与样例，登录后可直接提交。</p>
       </div>
-      <p class="head-meta" aria-label="平台概览">
-        <span><b>{{ overview.totalProblems }}</b> 题</span>
-        <span><b>{{ overview.solvers }}</b> 人</span>
-        <span><b>{{ overview.submits }}</b> 次提交</span>
-        <span><b>{{ overview.acceptRate }}%</b> 通过</span>
-      </p>
+      <dl class="head-meta" aria-label="平台概览">
+        <div class="hm-item">
+          <dt>题目</dt>
+          <dd>{{ overview.totalProblems }}</dd>
+        </div>
+        <div class="hm-item">
+          <dt>解题者</dt>
+          <dd>{{ overview.solvers }}</dd>
+        </div>
+        <div class="hm-item">
+          <dt>累计提交</dt>
+          <dd>{{ overview.submits.toLocaleString() }}</dd>
+        </div>
+        <div class="hm-item">
+          <dt>通过率</dt>
+          <dd>{{ overview.acceptRate }}<small>%</small></dd>
+        </div>
+      </dl>
     </header>
 
     <router-link v-if="announcements.length" class="notice-line" to="/announcements">
       <span class="notice-label">公告</span>
       <span class="notice-title">{{ announcements[0].title }}</span>
-      <span class="notice-body">{{ announcements[0].content }}</span>
+      <span class="notice-body">{{ plainText(announcements[0].content) }}</span>
+      <span class="notice-arrow" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6" /></svg>
+      </span>
     </router-link>
 
     <section class="index-panel" aria-label="题目列表">
-      <div class="filter-bar" :class="{ 'with-progress': userStore.isLoggedIn }">
+      <div class="filter-top">
         <div class="search-wrap">
           <el-input
             id="problem-search"
             v-model="keyword"
-            placeholder="搜索题目名称"
+            placeholder="搜索题目名称，回车检索"
             class="search-input"
             clearable
             @keyup.enter="search"
             @clear="search"
           >
             <template #prefix>
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
                 <circle cx="11" cy="11" r="7" /><path d="M20 20 L16.5 16.5" />
               </svg>
             </template>
           </el-input>
-        </div>
-
-        <div class="diff-filter" role="group" aria-label="按难度筛选">
-          <button
-            v-for="opt in difficultyOptions"
-            :key="String(opt.value)"
-            type="button"
-            class="diff-item"
-            :class="{ active: difficulty === opt.value }"
-            :aria-pressed="difficulty === opt.value"
-            @click="pickDifficulty(opt.value)"
-          >
-            <span v-if="opt.value !== undefined" class="diff-dot" :class="`dot-${opt.value}`" aria-hidden="true" />
-            <span>{{ opt.label }}</span>
-          </button>
         </div>
 
         <el-select
@@ -65,22 +65,45 @@
           <el-option v-for="t in tagOptions" :key="t" :label="t" :value="t" />
         </el-select>
 
-        <!-- 我的进度：登录后才有意义，未登录不占位（避免点了没反应） -->
-        <div v-if="userStore.isLoggedIn" class="progress-filter" role="group" aria-label="按我的进度筛选">
-          <button
-            v-for="opt in progressOptions"
-            :key="opt.value"
-            type="button"
-            class="progress-item"
-            :class="{ active: progress === opt.value }"
-            :aria-pressed="progress === opt.value"
-            @click="pickProgress(opt.value)"
-          >
-            {{ opt.label }}
-          </button>
+        <button type="button" class="search-btn" @click="search">检索</button>
+      </div>
+
+      <div class="filter-facets">
+        <div class="facet-group">
+          <span class="facet-label">难度</span>
+          <div class="seg" role="group" aria-label="按难度筛选">
+            <button
+              v-for="opt in difficultyOptions"
+              :key="String(opt.value)"
+              type="button"
+              class="seg-item"
+              :class="{ active: difficulty === opt.value }"
+              :aria-pressed="difficulty === opt.value"
+              @click="pickDifficulty(opt.value)"
+            >
+              {{ opt.label }}
+            </button>
+          </div>
         </div>
 
-        <button type="button" class="search-btn" @click="search">检索</button>
+        <div v-if="userStore.isLoggedIn" class="facet-group">
+          <span class="facet-label">进度</span>
+          <div class="seg seg-primary" role="group" aria-label="按我的进度筛选">
+            <button
+              v-for="opt in progressOptions"
+              :key="opt.value"
+              type="button"
+              class="seg-item"
+              :class="{ active: progress === opt.value }"
+              :aria-pressed="progress === opt.value"
+              @click="pickProgress(opt.value)"
+            >
+              {{ opt.label }}
+            </button>
+          </div>
+        </div>
+
+        <button v-if="hasFilter" type="button" class="clear-link" @click="resetFilter">重置筛选</button>
       </div>
 
       <main class="list-card" v-loading="loading">
@@ -89,14 +112,11 @@
             共 <b>{{ total }}</b> 道题
             <span v-if="hasFilter" class="filtered-badge">已筛选</span>
           </p>
-          <div class="list-tools">
-            <button v-if="hasFilter" type="button" class="clear-btn" @click="resetFilter">清除筛选</button>
-            <span class="list-hint">按题号</span>
-          </div>
+          <span class="list-hint">按题号排列</span>
         </div>
 
         <div class="table-head" aria-hidden="true">
-          <span>ID</span>
+          <span>题号</span>
           <span>题目</span>
           <span>难度</span>
           <span>通过率</span>
@@ -105,18 +125,22 @@
         <ul v-if="problems.length" class="entry-list">
           <li v-for="row in problems" :key="row.id">
             <router-link :to="`/problems/${row.id}`" class="entry">
-              <span class="entry-id">#{{ row.id }}</span>
+              <span class="entry-id">{{ String(row.id).padStart(3, '0') }}</span>
               <span class="entry-main">
                 <span class="entry-title">
-                  <span v-if="rowStatus(row.id) === 'ac'" class="my-mark mark-ac" title="已通过" aria-label="已通过">✓</span>
-                  <span v-else-if="rowStatus(row.id) === 'attempted'" class="my-mark mark-attempted" title="尝试过" aria-label="尝试过">·</span>
+                  <span v-if="rowStatus(row.id) === 'ac'" class="my-mark mark-ac" title="已通过" aria-label="已通过">
+                    <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7" /></svg>
+                  </span>
+                  <span v-else-if="rowStatus(row.id) === 'attempted'" class="my-mark mark-attempted" title="尝试过" aria-label="尝试过" />
                   {{ row.title }}
                 </span>
                 <span v-if="row.tags && row.tags.length" class="entry-tags">
                   <span v-for="t in row.tags" :key="t" class="mini-tag">{{ t }}</span>
                 </span>
               </span>
-              <span class="oj-diff entry-diff" :class="`diff-${row.difficulty}`">{{ DIFFICULTY_MAP[row.difficulty]?.label || '未知' }}</span>
+              <span class="oj-diff entry-diff" :class="`diff-${row.difficulty}`">
+                <i class="diff-pip" aria-hidden="true" />{{ DIFFICULTY_MAP[row.difficulty]?.label || '未知' }}
+              </span>
               <span class="entry-rate">
                 <span class="rate-bar" aria-hidden="true">
                   <span class="rate-fill" :style="{ width: `${passRate(row)}%`, background: rateColorVar(passRate(row)) }" />
@@ -136,7 +160,6 @@
             :total="total"
             :pager-count="7"
             layout="prev, pager, next, jumper"
-            small
             @current-change="load"
           />
         </div>
@@ -228,6 +251,11 @@ const progressOptions: { label: string; value: ProblemProgress | undefined }[] =
 
 const hasFilter = computed(() =>
   !!keyword.value || !!tag.value || difficulty.value !== undefined || progress.value !== undefined)
+
+/** 公告正文是 Markdown，列表摘要里去掉标题/强调符号，只留纯文字 */
+function plainText(md: string) {
+  return md.replace(/[#>*_`-]+/g, ' ').replace(/\s+/g, ' ').trim()
+}
 
 function passRate(row: Problem) {
   if (!row.submitCount) return 0
@@ -381,19 +409,19 @@ watch(() => userStore.isLoggedIn, loadMyStatus)
 
 <style scoped>
 .problem-page {
-  max-width: 1080px;
+  max-width: 1140px;
   margin: 0 auto;
-  padding: 36px 32px 64px;
+  padding: 36px 32px 72px;
 }
 
-/* ---------- 页头：靠对齐和字重分层，不堆大字和统计块 ---------- */
+/* ---------- 页头 ---------- */
 .problem-head {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 24px;
-  padding-bottom: 18px;
-  border-bottom: 1px solid var(--oj-border);
+  gap: 32px;
+  flex-wrap: wrap;
+  padding-bottom: 22px;
 }
 .head-copy {
   min-width: 0;
@@ -401,219 +429,249 @@ watch(() => userStore.isLoggedIn, loadMyStatus)
 .problem-title {
   margin: 0;
   font-family: var(--oj-font-display);
-  font-size: 28px;
-  font-weight: 700;
+  font-size: 30px;
+  font-weight: 730;
   line-height: 1.15;
   letter-spacing: -0.035em;
   color: var(--oj-text);
 }
 .problem-sub {
-  margin: 7px 0 0;
+  margin: 8px 0 0;
   max-width: 52ch;
-  font-size: 12.5px;
-  line-height: 1.65;
+  font-size: 13.5px;
+  line-height: 1.7;
   color: var(--oj-text-sub);
 }
 .head-meta {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px 16px;
   margin: 0;
-  font-family: var(--oj-font-mono);
-  font-size: 10.5px;
-  line-height: 1;
+  padding: 12px 6px;
+  background: var(--oj-card);
+  border: 1px solid var(--oj-border);
+  border-radius: 12px;
+  box-shadow: var(--oj-shadow-sm);
+}
+.hm-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 18px;
+  border-right: 1px solid var(--oj-border);
+}
+.hm-item:last-child {
+  border-right: 0;
+}
+.hm-item dt {
+  font-size: 11px;
   color: var(--oj-text-weak);
-  flex-shrink: 0;
+  order: 2;
 }
-.head-meta span {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 3px;
+.hm-item dd {
+  margin: 0;
+  order: 1;
+  font-family: var(--oj-font-mono);
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  color: var(--oj-text);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
 }
-.head-meta b {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--oj-text-ink);
-  letter-spacing: -0.02em;
+.hm-item dd small {
+  font-size: 11px;
+  font-weight: 500;
+  margin-left: 1px;
+  color: var(--oj-text-sub);
 }
 
-/* 公告只做一条细线，不做卡片、不做彩色侧条 */
+/* 公告条 */
 .notice-line {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--oj-border);
-  font-size: 12px;
+  gap: 12px;
+  margin-bottom: 18px;
+  padding: 10px 16px;
+  border: 1px solid var(--oj-border);
+  border-radius: 11px;
+  background: var(--oj-card);
+  font-size: 12.5px;
   color: var(--oj-text-sub);
+  transition: border-color var(--oj-duration) var(--oj-ease);
+}
+.notice-line:hover {
+  border-color: var(--oj-primary);
+}
+.notice-line:hover .notice-title {
+  color: var(--oj-primary);
 }
 .notice-label {
   flex-shrink: 0;
-  font-family: var(--oj-font-mono);
-  font-size: 9.5px;
-  letter-spacing: 0.06em;
+  padding: 1px 8px;
+  border-radius: 5px;
+  background: var(--oj-primary-soft);
+  font-size: 11px;
+  font-weight: 600;
   color: var(--oj-primary);
 }
 .notice-title {
   flex-shrink: 0;
   font-weight: 600;
   color: var(--oj-text);
+  transition: color var(--oj-duration) var(--oj-ease);
 }
 .notice-body {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: 12px;
+  color: var(--oj-text-weak);
 }
 .notice-arrow {
   flex-shrink: 0;
   margin-left: auto;
+  display: inline-flex;
   color: var(--oj-text-weak);
-  font-size: 11px;
 }
 
-/* ---------- 一张索引表：筛选条和列表在同一个面里 ---------- */
+/* ---------- 索引面板：筛选与列表收进同一张圆角卡 ---------- */
 .index-panel {
-  margin-top: 18px;
   border: 1px solid var(--oj-border);
-  border-radius: 2px;
+  border-radius: var(--oj-radius);
   background: var(--oj-card);
+  box-shadow: var(--oj-shadow-sm);
   overflow: hidden;
 }
 
-.filter-bar {
-  display: grid;
-  grid-template-columns: minmax(180px, 1fr) auto 140px 64px;
-  gap: 10px;
+.filter-top {
+  display: flex;
   align-items: center;
-  padding: 12px 16px;
-  background: var(--oj-gray-50);
-  border-bottom: 1px solid var(--oj-border);
-}
-/* 登录后多一列"我的进度"（未登录时该控件不渲染，列数同步收回） */
-.filter-bar.with-progress {
-  grid-template-columns: minmax(180px, 1fr) auto 140px auto 64px;
+  gap: 10px;
+  padding: 16px 20px 12px;
 }
 .search-wrap {
+  flex: 1;
   min-width: 0;
+  max-width: 460px;
 }
 .search-input,
 .tag-select {
   width: 100%;
 }
+.tag-select {
+  width: 200px;
+  flex-shrink: 0;
+}
 :deep(.search-input .el-input__wrapper),
 :deep(.tag-select .el-select__wrapper) {
-  min-height: 34px;
-  padding: 0 10px;
-  border-radius: 4px;
-  background: var(--oj-card);
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: 9px;
+  background: var(--oj-gray-50);
   box-shadow: 0 0 0 1px var(--oj-border) inset;
+}
+:deep(.search-input .el-input__wrapper:hover),
+:deep(.tag-select .el-select__wrapper:hover) {
+  box-shadow: 0 0 0 1px var(--oj-border-strong) inset;
 }
 :deep(.search-input .el-input__wrapper.is-focus),
 :deep(.tag-select .el-select__wrapper.is-focused) {
-  box-shadow: 0 0 0 1px var(--oj-primary) inset;
+  background: var(--oj-card);
+  box-shadow: 0 0 0 1px var(--oj-primary) inset, var(--oj-ring-primary);
 }
 :deep(.search-input .el-input__prefix) {
   color: var(--oj-text-weak);
 }
+.search-btn {
+  flex-shrink: 0;
+  height: 38px;
+  padding: 0 22px;
+  margin-left: auto;
+  border: 0;
+  border-radius: 9px;
+  background: var(--oj-ink);
+  color: #fff;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(10, 17, 34, 0.25);
+  transition: background var(--oj-duration) var(--oj-ease);
+}
+.search-btn:hover {
+  background: var(--oj-primary);
+}
 
-.diff-filter {
+/* 维度筛选行：难度 + 进度 */
+.filter-facets {
+  display: flex;
+  align-items: center;
+  gap: 14px 26px;
+  flex-wrap: wrap;
+  padding: 0 20px 15px;
+  border-bottom: 1px solid var(--oj-border);
+}
+.facet-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.facet-label {
+  font-size: 12.5px;
+  font-weight: 550;
+  color: var(--oj-text-sub);
+}
+.seg {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  padding: 2px;
-  border: 1px solid var(--oj-border);
-  border-radius: 5px;
-  background: var(--oj-card);
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--oj-gray-100);
 }
-.diff-item {
+.seg-item {
   display: inline-flex;
   align-items: center;
   gap: 5px;
   height: 28px;
-  padding: 0 9px;
+  padding: 0 12px;
   border: 0;
-  border-radius: 3px;
+  border-radius: 7px;
   background: transparent;
   font-family: inherit;
-  font-size: 11.5px;
+  font-size: 12.5px;
+  font-weight: 500;
   color: var(--oj-text-sub);
   white-space: nowrap;
   cursor: pointer;
-  transition: background var(--oj-duration) var(--oj-ease), color var(--oj-duration) var(--oj-ease);
+  transition: background var(--oj-duration) var(--oj-ease), color var(--oj-duration) var(--oj-ease),
+    box-shadow var(--oj-duration) var(--oj-ease);
 }
-.diff-item:hover {
-  background: var(--oj-gray-100);
+.seg-item:hover {
   color: var(--oj-text);
 }
-.diff-item.active {
-  background: var(--oj-gray-100);
-  color: var(--oj-text);
-  font-weight: 600;
-}
-.diff-dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-.dot-1 { background: var(--oj-success); }
-.dot-2 { background: var(--oj-warning); }
-.dot-3 { background: var(--oj-danger); }
-
-/* 我的进度：与难度筛选同一套分段按钮外观，但用主色区分（难度=客观属性，进度=我的状态） */
-.progress-filter {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 2px;
-  border: 1px solid var(--oj-border);
-  border-radius: 5px;
+.seg-item.active {
   background: var(--oj-card);
-}
-.progress-item {
-  height: 28px;
-  padding: 0 9px;
-  border: 0;
-  border-radius: 3px;
-  background: transparent;
-  font-family: inherit;
-  font-size: 11.5px;
-  color: var(--oj-text-sub);
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background var(--oj-duration) var(--oj-ease), color var(--oj-duration) var(--oj-ease);
-}
-.progress-item:hover {
-  background: var(--oj-gray-100);
   color: var(--oj-text);
+  font-weight: 620;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
 }
-.progress-item.active {
-  background: var(--oj-primary-soft);
+.seg-primary .seg-item.active {
   color: var(--oj-primary);
-  font-weight: 600;
 }
-
-.search-btn {
-  height: 34px;
-  border: 1px solid var(--oj-text);
-  border-radius: 4px;
-  background: var(--oj-text);
-  color: var(--oj-card);
+.clear-link {
+  margin-left: auto;
+  border: 0;
+  background: none;
   font-family: inherit;
   font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
+  color: var(--oj-text-sub);
   cursor: pointer;
-  transition: background var(--oj-duration) var(--oj-ease), border-color var(--oj-duration) var(--oj-ease);
+  padding: 4px 2px;
 }
-.search-btn:hover {
-  background: var(--oj-primary);
-  border-color: var(--oj-primary);
-}
-.search-btn:active {
-  transform: translateY(1px);
+.clear-link:hover {
+  color: var(--oj-primary);
 }
 
 .list-card {
@@ -626,65 +684,48 @@ watch(() => userStore.isLoggedIn, loadMyStatus)
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  height: 44px;
-  padding: 0 16px;
-  border-bottom: 1px solid var(--oj-border);
+  height: 48px;
+  padding: 0 20px;
 }
 .list-count {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--oj-text-sub);
 }
 .list-count b {
   margin: 0 3px;
   font-family: var(--oj-font-mono);
-  font-size: 13px;
+  font-size: 14px;
   color: var(--oj-text);
 }
 .filtered-badge {
-  margin-left: 6px;
-  font-family: var(--oj-font-mono);
-  font-size: 9px;
-  color: var(--oj-primary);
-}
-.list-tools {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.clear-btn {
-  padding: 0;
-  border: 0;
-  background: none;
-  font-family: inherit;
-  font-size: 10.5px;
-  color: var(--oj-text-sub);
-  cursor: pointer;
-}
-.clear-btn:hover {
+  margin-left: 8px;
+  padding: 1px 7px;
+  border-radius: 5px;
+  background: var(--oj-primary-soft);
+  font-size: 11px;
   color: var(--oj-primary);
 }
 .list-hint {
-  font-family: var(--oj-font-mono);
-  font-size: 9px;
-  letter-spacing: 0.02em;
+  font-size: 11.5px;
   color: var(--oj-text-weak);
 }
 
 .table-head,
 .entry {
   display: grid;
-  grid-template-columns: 50px minmax(0, 1fr) 76px 148px;
+  grid-template-columns: 58px minmax(0, 1fr) 96px 210px;
   gap: 14px;
   align-items: center;
-  padding: 0 16px;
+  padding: 0 20px;
 }
 .table-head {
-  height: 30px;
+  height: 36px;
+  background: #f8fafc;
+  border-top: 1px solid var(--oj-border);
   border-bottom: 1px solid var(--oj-border);
-  font-family: var(--oj-font-mono);
-  font-size: 8.5px;
-  letter-spacing: 0.1em;
-  color: var(--oj-text-weak);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--oj-gray-600);
 }
 
 .entry-list {
@@ -693,123 +734,129 @@ watch(() => userStore.isLoggedIn, loadMyStatus)
   padding: 0;
 }
 .entry {
-  min-height: 54px;
+  min-height: 64px;
   border-bottom: 1px solid var(--oj-border);
   transition: background var(--oj-duration) var(--oj-ease);
 }
-.entry:last-child {
+.entry-list li:last-child .entry {
   border-bottom: 0;
 }
 .entry:hover {
-  background: var(--oj-gray-50);
+  background: #f7f9fd;
 }
 .entry-id {
   font-family: var(--oj-font-mono);
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--oj-text-weak);
+  font-variant-numeric: tabular-nums;
 }
 .entry-main {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
 }
 .entry-title {
-  font-size: 13.5px;
+  display: flex;
+  align-items: center;
+  font-size: 14.5px;
   font-weight: 600;
   line-height: 1.4;
   color: var(--oj-text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  transition: color var(--oj-duration) var(--oj-ease);
 }
 .entry:hover .entry-title {
   color: var(--oj-primary);
 }
-/* 行内"我的状态"：AC 绿勾实心圆 / 尝试过橙色圆点 */
 .my-mark {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 14px;
-  height: 14px;
-  margin-right: 6px;
+  width: 16px;
+  height: 16px;
+  margin-right: 8px;
   border-radius: 50%;
   flex-shrink: 0;
-  vertical-align: -2px;
 }
 .mark-ac {
   background: var(--oj-success);
   color: #fff;
-  font-size: 9px;
-  font-weight: 800;
-  line-height: 1;
 }
 .mark-attempted {
   border: 1.5px solid var(--oj-warning);
-  color: var(--oj-warning);
-  font-size: 16px;
-  font-weight: 800;
-  line-height: 0;
 }
-/* 标签不再做成一颗颗小胶囊，只保留等宽小字和间隔点 */
+.mark-attempted::after {
+  content: '';
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--oj-warning);
+}
 .entry-tags {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0;
+  gap: 6px;
 }
 .mini-tag {
-  padding: 0;
-  border: 0;
-  background: none;
-  font-family: var(--oj-font-mono);
-  font-size: 9.5px;
-  line-height: 1.4;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--oj-gray-100);
+  font-size: 11px;
+  line-height: 1.6;
   color: var(--oj-text-sub);
 }
-.mini-tag + .mini-tag::before {
-  content: '·';
-  margin: 0 4px;
-  color: var(--oj-border-strong);
-}
 .entry-diff {
-  font-size: 11px;
-  font-weight: 500;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.diff-pip {
+  width: 5px;
+  height: 5px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: currentColor;
 }
 .entry-rate {
   display: grid;
-  grid-template-columns: minmax(32px, 1fr) 34px 46px;
+  grid-template-columns: minmax(36px, 1fr) 38px 54px;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 .rate-bar {
-  height: 2px;
-  background: var(--oj-gray-200);
+  height: 4px;
+  border-radius: 99px;
+  background: var(--oj-gray-100);
   overflow: hidden;
 }
 .rate-fill {
   display: block;
   height: 100%;
+  border-radius: 99px;
   transition: width 0.3s var(--oj-ease);
 }
 .rate-value {
   font-family: var(--oj-font-mono);
-  font-size: 10px;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 650;
   text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 .rate-frac {
   font-family: var(--oj-font-mono);
-  font-size: 8.5px;
+  font-size: 11px;
   color: var(--oj-text-weak);
   text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .pager-wrap {
   display: flex;
   justify-content: flex-end;
-  padding: 12px 16px;
+  padding: 14px 20px;
   border-top: 1px solid var(--oj-border);
 }
 
@@ -817,79 +864,96 @@ watch(() => userStore.isLoggedIn, loadMyStatus)
   padding: 48px 0;
 }
 :deep(.el-empty__description p) {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--oj-text-sub);
 }
 
-@media (max-width: 820px) {
+@media (max-width: 860px) {
   .problem-page {
-    padding: 28px 20px 56px;
+    padding: 26px 20px 56px;
   }
   .problem-head {
     flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
+    align-items: stretch;
+    gap: 18px;
   }
   .head-meta {
-    justify-content: flex-start;
+    justify-content: space-between;
   }
-  .filter-bar,
-  .filter-bar.with-progress {
-    grid-template-columns: minmax(0, 1fr) 64px;
-    grid-template-areas:
-      "search search"
-      "diff diff"
-      "tag button"
-      "progress progress";
-    gap: 8px;
+  .hm-item {
+    flex: 1;
+    padding: 0 12px;
   }
-  .search-wrap { grid-area: search; }
-  .diff-filter {
-    grid-area: diff;
-    justify-self: start;
+  .hm-item:first-child {
+    padding-left: 4px;
   }
-  .tag-select { grid-area: tag; }
-  .progress-filter {
-    grid-area: progress;
-    justify-self: start;
+  .table-head,
+  .entry {
+    grid-template-columns: 44px minmax(0, 1fr) 84px 168px;
+    gap: 10px;
+    padding: 0 16px;
   }
-  .search-btn {
-    grid-area: button;
-    width: 100%;
+  .entry-rate {
+    grid-template-columns: 1fr 34px;
+  }
+  .rate-frac {
+    display: none;
   }
 }
 
 @media (max-width: 700px) {
   .problem-page {
-    padding: 22px 16px 48px;
+    padding: 20px 16px 48px;
   }
   .problem-title {
-    font-size: 24px;
+    font-size: 26px;
   }
   .problem-sub {
-    font-size: 12px;
+    font-size: 12.5px;
   }
   .head-meta {
-    gap: 7px 12px;
-    font-size: 10px;
+    padding: 10px 4px;
   }
-  .notice-line {
-    gap: 8px;
-    padding: 9px 0;
-    font-size: 11.5px;
+  .hm-item {
+    padding: 0 8px;
   }
-  .notice-body {
+  .hm-item dd {
+    font-size: 16px;
+  }
+  .notice-body,
+  .notice-arrow {
     display: none;
   }
-  .index-panel {
-    margin-top: 14px;
+  .filter-top {
+    flex-wrap: wrap;
+    padding: 14px 14px 10px;
   }
-  .filter-bar {
-    padding: 10px 12px;
+  .search-wrap {
+    flex: 1 0 100%;
+    max-width: none;
+  }
+  .tag-select {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+  }
+  .search-btn {
+    padding: 0 20px;
+  }
+  .filter-facets {
+    padding: 0 14px 13px;
+    gap: 10px 14px;
+  }
+  .facet-group {
+    gap: 8px;
+  }
+  .seg-item {
+    padding: 0 9px;
+    font-size: 12px;
   }
   .list-head {
-    height: 42px;
-    padding: 0 12px;
+    height: 44px;
+    padding: 0 14px;
   }
   .list-hint {
     display: none;
@@ -898,21 +962,39 @@ watch(() => userStore.isLoggedIn, loadMyStatus)
     display: none;
   }
   .entry {
-    grid-template-columns: 38px minmax(0, 1fr);
-    gap: 8px;
-    padding: 10px 12px;
-    min-height: 46px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 12px;
+    padding: 12px 14px;
+    min-height: 0;
   }
-  .entry-diff,
-  .entry-rate {
+  .entry-id {
     display: none;
   }
+  .entry-diff {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: center;
+    font-size: 12px;
+  }
+  .entry-main {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .entry-rate {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    grid-template-columns: 1fr auto;
+    margin-top: 4px;
+  }
+  .rate-frac {
+    display: inline;
+  }
   .entry-title {
-    font-size: 13px;
+    font-size: 14px;
   }
   .pager-wrap {
     justify-content: center;
-    padding: 12px;
+    padding: 12px 10px;
   }
 }
 </style>

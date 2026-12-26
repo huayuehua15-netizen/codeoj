@@ -4,37 +4,70 @@
     description="调整用户角色、封禁或解封账号，以及重置密码。"
   >
     <template #actions>
-      <el-input v-model="keyword" placeholder="按用户名搜索" style="width: 210px" clearable @keyup.enter="search" @clear="search" />
-      <el-button @click="search">搜索</el-button>
+      <span class="head-hint">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" /><path d="M12 8h.01M11 12h1v4h1" />
+        </svg>
+        封禁后账号立即无法登录，既有登录态同时失效
+      </span>
     </template>
 
-    <p class="admin-hint">封禁后账号立即无法登录，既有登录态同时失效。</p>
-
     <div class="admin-table-shell">
+      <div class="table-toolbar">
+        <div class="toolbar-left">
+          <el-input
+            v-model="keyword"
+            placeholder="按用户名搜索"
+            class="search-input"
+            clearable
+            @keyup.enter="search"
+            @clear="search"
+          >
+            <template #prefix>
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" />
+              </svg>
+            </template>
+          </el-input>
+          <el-button @click="search">查询</el-button>
+          <el-button link class="reset-btn" @click="keyword = ''; search()">重置</el-button>
+        </div>
+        <div class="toolbar-right">
+          <span class="total-text">共 <b class="mono">{{ total }}</b> 位用户</span>
+        </div>
+      </div>
+
       <el-table :data="users" v-loading="loading" empty-text="没有匹配的用户，试试换个用户名">
-        <el-table-column prop="id" label="ID" width="60">
+        <el-table-column prop="id" label="ID" width="62">
           <template #default="{ row }">
-            <span class="mono id-cell">{{ String(row.id).padStart(3, '0') }}</span>
+            <span class="mono id-cell">#{{ row.id }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="username" label="用户名" min-width="160" />
-        <el-table-column prop="email" label="邮箱" min-width="180">
+        <el-table-column prop="username" label="用户" width="124">
+          <template #default="{ row }">
+            <div class="user-cell">
+              <span class="avatar-dot" :class="{ teacher: row.role === 1 }">{{ (row.username || 'U').slice(0, 1).toUpperCase() }}</span>
+              <span class="username-text">{{ row.username }}</span>
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column prop="email" label="邮箱" min-width="180" show-overflow-tooltip>
           <template #default="{ row }">
             <span class="email-cell">{{ row.email || '—' }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="角色" width="100">
+        <el-table-column label="角色" width="80">
           <template #default="{ row }">
-            <el-tag :type="row.role === 1 ? 'warning' : 'info'" size="small">
+            <span class="pill" :class="row.role === 1 ? 'pill-teacher' : 'pill-student'">
               {{ row.role === 1 ? '教师' : '学生' }}
-            </el-tag>
+            </span>
           </template>
         </el-table-column>
-        <el-table-column label="状态" width="90">
+        <el-table-column label="状态" width="96">
           <template #default="{ row }">
-            <el-tag :type="row.status === 1 ? 'danger' : 'success'" size="small">
-              {{ row.status === 1 ? '已封禁' : '正常' }}
-            </el-tag>
+            <span class="pill" :class="row.status === 1 ? 'pill-banned' : 'pill-ok'">
+              <i class="pill-dot" aria-hidden="true" />{{ row.status === 1 ? '已封禁' : '正常' }}
+            </span>
           </template>
         </el-table-column>
         <el-table-column label="注册时间" width="170">
@@ -42,15 +75,17 @@
             <span class="mono time-cell">{{ formatDateTime(row.createdAt) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="260">
+        <el-table-column label="操作" width="216" fixed="right" align="right">
           <template #default="{ row }">
-            <el-button link :type="row.role === 1 ? 'info' : 'warning'" @click="setRole(row)">
-              {{ row.role === 1 ? '降为学生' : '提为教师' }}
-            </el-button>
-            <el-button link :type="row.status === 1 ? 'success' : 'danger'" @click="toggleBan(row)">
-              {{ row.status === 1 ? '解封' : '封禁' }}
-            </el-button>
-            <el-button link type="primary" @click="resetPwd(row)">重置密码</el-button>
+            <div class="row-actions">
+              <el-button link :type="row.role === 1 ? 'info' : 'warning'" size="small" @click="setRole(row)">
+                {{ row.role === 1 ? '降为学生' : '提为教师' }}
+              </el-button>
+              <el-button link :type="row.status === 1 ? 'success' : 'danger'" size="small" @click="toggleBan(row)">
+                {{ row.status === 1 ? '解封' : '封禁' }}
+              </el-button>
+              <el-button link type="primary" size="small" @click="resetPwd(row)">重置密码</el-button>
+            </div>
           </template>
         </el-table-column>
       </el-table>
@@ -149,27 +184,177 @@ onMounted(load)
 </script>
 
 <style scoped>
-.admin-hint {
-  margin: 0 0 3px;
-  font-size: 10.5px;
+.head-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--oj-text-sub);
+}
+.head-hint svg {
+  flex-shrink: 0;
   color: var(--oj-text-weak);
 }
+.admin-table-shell {
+  background: var(--oj-card);
+  border: 1px solid var(--oj-border);
+  border-radius: var(--oj-radius);
+  box-shadow: var(--oj-shadow-sm);
+  overflow: hidden;
+}
+.table-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 18px;
+  background: #fbfcfe;
+  border-bottom: 1px solid var(--oj-border);
+}
+.toolbar-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.search-input {
+  width: 260px;
+}
+.reset-btn {
+  font-size: 12.5px;
+  color: var(--oj-text-sub);
+  margin-left: 0 !important;
+}
+.reset-btn:hover {
+  color: var(--oj-primary);
+}
+.total-text {
+  font-size: 12.5px;
+  color: var(--oj-text-sub);
+}
+.total-text b {
+  font-size: 13px;
+  color: var(--oj-text);
+  font-weight: 650;
+}
 .id-cell {
-  font-size: 11px;
-  color: var(--oj-text-weak);
+  font-size: 12px;
+  color: var(--oj-text-sub);
+  font-variant-numeric: tabular-nums;
+}
+.user-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.avatar-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--oj-primary-soft);
+  color: var(--oj-primary);
+  font-size: 12.5px;
+  font-weight: 650;
+  flex-shrink: 0;
+}
+.avatar-dot.teacher {
+  background: var(--oj-ink);
+  color: #fff;
+}
+.username-text {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--oj-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .email-cell {
   font-family: var(--oj-font-mono);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--oj-text-sub);
+  word-break: break-all;
 }
 .time-cell {
-  font-size: 10px;
+  font-size: 12px;
+  color: var(--oj-text-sub);
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+.pill-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.pill-teacher {
+  background: var(--oj-primary-soft);
+  color: var(--oj-primary);
+}
+.pill-student {
+  background: var(--oj-gray-100);
+  color: var(--oj-gray-600);
+}
+.pill-ok {
+  background: var(--oj-success-soft);
+  color: var(--oj-success);
+}
+.pill-banned {
+  background: var(--oj-danger-soft);
+  color: var(--oj-danger);
+}
+.row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.row-actions :deep(.el-button + .el-button) {
+  margin-left: 0;
+}
+.row-actions :deep(.el-button.is-link) {
+  font-size: 12.5px;
+  font-weight: 550;
+}
+.row-actions :deep(.el-button--info.is-link) {
   color: var(--oj-text-sub);
 }
 .admin-pager {
   margin: 0;
-  padding: 10px 16px;
+  padding: 12px 18px !important;
   justify-content: flex-end;
+}
+
+@media (max-width: 700px) {
+  .table-toolbar {
+    padding: 12px 14px;
+  }
+  .toolbar-left {
+    width: 100%;
+  }
+  .search-input {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+  .toolbar-right {
+    display: none;
+  }
+  .admin-pager {
+    justify-content: center;
+    overflow-x: auto;
+  }
 }
 </style>

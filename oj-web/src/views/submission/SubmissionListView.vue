@@ -1,83 +1,95 @@
 <template>
   <div class="submission-page">
-    <header class="page-head log-head">
+    <header class="log-head">
       <div>
-        <h1 class="page-head-title">提交记录</h1>
-        <p class="page-head-sub">每一次提交都有完整判题明细。按题目、状态或时间筛选，点开查看用例级结果。</p>
+        <h1 class="page-title">提交记录</h1>
+        <p class="page-sub">每一次提交都有完整判题明细。按题目、状态或时间筛选，点开查看用例级结果。</p>
       </div>
-      <p class="log-meta" aria-label="个人提交概览">
-        <span>提交 {{ summary.totalSubmit }}</span>
-        <span>通过 {{ summary.totalAccepted }}</span>
-        <span>通过率 {{ summary.acceptRate }}%</span>
-        <span>已解 {{ summary.solvedCount }} 题</span>
-      </p>
+      <dl class="log-meta" aria-label="个人提交概览">
+        <div class="lm-item">
+          <dt>累计提交</dt>
+          <dd>{{ summary.totalSubmit }}</dd>
+        </div>
+        <div class="lm-item">
+          <dt>通过次数</dt>
+          <dd class="ok">{{ summary.totalAccepted }}</dd>
+        </div>
+        <div class="lm-item">
+          <dt>通过率</dt>
+          <dd>{{ summary.acceptRate }}<small>%</small></dd>
+        </div>
+        <div class="lm-item">
+          <dt>已解题</dt>
+          <dd>{{ summary.solvedCount }}</dd>
+        </div>
+      </dl>
     </header>
 
-    <!-- 筛选：一张横向的工具条 -->
-    <section class="query-bar" aria-label="筛选提交记录">
-      <div class="query-field query-pid">
-        <label class="query-label" for="pid">题目编号</label>
-        <el-input
-          id="pid"
-          v-model="problemId"
-          placeholder="如 1001"
-          clearable
-          @keyup.enter="search"
-          @clear="search"
-        />
-      </div>
-      <div class="query-field query-status">
-        <label class="query-label">判题状态</label>
-        <el-select v-model="status" placeholder="全部状态" clearable @change="search">
-          <el-option v-for="(v, k) in STATUS_MAP" :key="k" :label="v.label" :value="Number(k)" />
-        </el-select>
-      </div>
-      <div class="query-field query-range">
-        <label class="query-label">时间范围</label>
-        <el-date-picker
-          v-model="timeRange"
-          type="datetimerange"
-          start-placeholder="开始时间"
-          end-placeholder="结束时间"
-          value-format="YYYY-MM-DDTHH:mm:ss"
-          @change="onRangeChange"
-        />
-      </div>
-      <div class="query-presets" role="group" aria-label="快捷时间范围">
-        <button
-          v-for="p in QUICK_RANGES"
-          :key="p.key"
-          class="quick-btn"
-          :class="{ active: activePreset === p.key }"
-          :aria-pressed="activePreset === p.key"
-          type="button"
-          @click="applyPreset(p.key)"
-        >
-          {{ p.label }}
-        </button>
-      </div>
-      <div class="query-actions">
-        <el-button type="primary" @click="search">筛选</el-button>
-        <button v-if="hasFilter" type="button" class="reset-link" @click="reset">清除</button>
-      </div>
-    </section>
-
-    <section class="table-card">
-      <div class="list-head">
-        <div class="list-title-block">
-          <h2 class="list-title">全部记录</h2>
+    <section class="log-panel" aria-label="提交记录列表">
+      <!-- 筛选：收进卡内顶栏 -->
+      <div class="query-bar" aria-label="筛选提交记录">
+        <div class="query-field query-pid">
+          <label class="query-label" for="pid">题目编号</label>
+          <el-input
+            id="pid"
+            v-model="problemId"
+            placeholder="如 1001"
+            clearable
+            @keyup.enter="search"
+            @clear="search"
+          />
         </div>
+        <div class="query-field query-status">
+          <label class="query-label">判题状态</label>
+          <el-select v-model="status" placeholder="全部状态" clearable @change="search">
+            <el-option v-for="(v, k) in STATUS_MAP" :key="k" :label="v.label" :value="Number(k)" />
+          </el-select>
+        </div>
+        <div class="query-field query-range">
+          <label class="query-label">时间范围</label>
+          <el-date-picker
+            v-model="timeRange"
+            type="datetimerange"
+            start-placeholder="开始时间"
+            end-placeholder="结束时间"
+            value-format="YYYY-MM-DDTHH:mm:ss"
+            @change="onRangeChange"
+          />
+        </div>
+        <div class="query-side">
+          <div class="query-presets" role="group" aria-label="快捷时间范围">
+            <button
+              v-for="p in QUICK_RANGES"
+              :key="p.key"
+              class="quick-btn"
+              :class="{ active: activePreset === p.key }"
+              :aria-pressed="activePreset === p.key"
+              type="button"
+              @click="applyPreset(p.key)"
+            >
+              {{ p.label }}
+            </button>
+          </div>
+          <div class="query-actions">
+            <el-button type="primary" @click="search">筛选</el-button>
+            <button v-if="hasFilter" type="button" class="reset-link" @click="reset">清除</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="list-head">
+        <h2 class="list-title">全部记录</h2>
         <p class="list-meta">按提交时间倒序 · 共 {{ total }} 条</p>
       </div>
 
       <el-table :data="records" v-loading="loading" row-key="id" class="log-table" empty-text="没有符合条件的提交记录">
-        <el-table-column label="编号" width="96">
+        <el-table-column label="编号" width="100">
           <template #default="{ row }">
-            <span class="id-cell mono">#{{ String(row.id).padStart(5, '0') }}</span>
+            <span class="id-cell mono">#{{ row.id }}</span>
           </template>
         </el-table-column>
 
-        <el-table-column label="题目" min-width="250">
+        <el-table-column label="题目" min-width="230">
           <template #default="{ row }">
             <div class="problem-cell">
               <span class="oj-badge-id">{{ row.problemId }}</span>
@@ -88,39 +100,39 @@
           </template>
         </el-table-column>
 
-        <el-table-column label="语言" width="104">
+        <el-table-column label="语言" width="122">
           <template #default="{ row }">
-            <span class="lang-text mono">{{ languageLabel(row.language) }}</span>
+            <span class="lang-chip">{{ languageLabel(row.language) }}</span>
           </template>
         </el-table-column>
 
-        <el-table-column label="状态" width="128">
+        <el-table-column label="状态" width="124">
           <template #default="{ row }">
-            <span class="status-cell" :style="{ color: statusColor(row.status) }">
+            <span class="status-pill" :style="{ color: statusColor(row.status), background: statusTint(row.status) }">
               {{ statusLabel(row.status) }}
             </span>
           </template>
         </el-table-column>
 
-        <el-table-column label="耗时" width="100" align="right">
+        <el-table-column label="耗时" width="96" align="right">
           <template #default="{ row }">
             <span class="mono num" :class="{ dim: row.timeUsedMs == null }">{{ formatTimeUsed(row.timeUsedMs) }}</span>
           </template>
         </el-table-column>
 
-        <el-table-column label="内存" width="104" align="right">
+        <el-table-column label="内存" width="100" align="right">
           <template #default="{ row }">
             <span class="mono num" :class="{ dim: row.memoryUsedKb == null }">{{ formatMemory(row.memoryUsedKb) }}</span>
           </template>
         </el-table-column>
 
-        <el-table-column label="提交时间" width="132" align="right">
+        <el-table-column label="提交时间" width="126" align="right">
           <template #default="{ row }">
             <span class="submit-time" :title="formatDateTime(row.createdAt)">{{ relativeTime(row.createdAt) }}</span>
           </template>
         </el-table-column>
 
-        <el-table-column label="" width="48" align="right">
+        <el-table-column label="" width="64" align="right">
           <template #default="{ row }">
             <router-link class="row-go" :to="`/submissions/${row.id}`" :aria-label="`查看提交 ${row.id} 详情`">
               明细
@@ -150,6 +162,7 @@ import { getStatistics, pageSubmissions, type SubmissionDetail } from '@/api/sub
 import {
   STATUS_MAP,
   statusColor,
+  statusTint,
   statusLabel,
   formatTimeUsed,
   formatMemory,
@@ -263,98 +276,165 @@ onMounted(() => {
 
 <style scoped>
 .submission-page {
-  max-width: 1120px;
+  max-width: 1180px;
   margin: 0 auto;
-  padding: 36px 32px 64px;
+  padding: 36px 32px 72px;
+}
+.page-title {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 730;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+  color: var(--oj-text);
+}
+.page-sub {
+  margin: 8px 0 0;
+  font-size: 13.5px;
+  color: var(--oj-text-sub);
 }
 
 .log-head {
+  display: flex;
   align-items: flex-end;
+  justify-content: space-between;
+  gap: 28px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
 }
 .log-meta {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px 0;
   margin: 0;
-  padding-bottom: 2px;
-  font-size: 10.5px;
-  color: var(--oj-text-weak);
+  padding: 11px 6px;
+  background: var(--oj-card);
+  border: 1px solid var(--oj-border);
+  border-radius: 12px;
+  box-shadow: var(--oj-shadow-sm);
 }
-.log-meta span + span::before {
-  content: '·';
-  margin: 0 8px;
-  color: var(--oj-gray-300);
+.lm-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 16px;
+  border-right: 1px solid var(--oj-border);
+}
+.lm-item:last-child {
+  border-right: 0;
+}
+.lm-item dt {
+  font-size: 11px;
+  color: var(--oj-text-weak);
+  order: 2;
+}
+.lm-item dd {
+  margin: 0;
+  order: 1;
+  font-family: var(--oj-font-mono);
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  color: var(--oj-text);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+.lm-item dd.ok {
+  color: var(--oj-success);
+}
+.lm-item dd small {
+  font-size: 11px;
+  font-weight: 500;
+  margin-left: 1px;
+  color: var(--oj-text-sub);
 }
 
-/* 筛选工具条 */
+/* 面板与筛选 */
+.log-panel {
+  background: var(--oj-card);
+  border: 1px solid var(--oj-border);
+  border-radius: var(--oj-radius);
+  box-shadow: var(--oj-shadow-sm);
+  overflow: hidden;
+}
 .query-bar {
   display: flex;
   align-items: flex-end;
   flex-wrap: wrap;
-  gap: 12px;
-  padding: 12px 0;
-  margin-bottom: 16px;
-  border-top: 1px solid var(--oj-border);
+  gap: 14px 16px;
+  padding: 16px 20px 16px;
+  background: #fbfcfe;
   border-bottom: 1px solid var(--oj-border);
 }
 .query-field {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
 }
 .query-label {
-  font-size: 10px;
-  color: var(--oj-text-weak);
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--oj-text-sub);
 }
 .query-pid {
-  width: 118px;
+  width: 132px;
 }
 .query-status {
-  width: 138px;
+  width: 146px;
 }
 .query-range {
-  width: 330px;
+  width: 340px;
 }
 .query-range :deep(.el-date-editor) {
   width: 100%;
 }
+.query-side {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-left: auto;
+  padding-bottom: 2px;
+  flex-wrap: wrap;
+}
 .query-presets {
   display: flex;
-  gap: 14px;
-  padding-bottom: 1px;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  background: var(--oj-gray-100);
+  border-radius: 9px;
 }
 .quick-btn {
-  padding: 4px 0;
+  height: 28px;
+  padding: 0 11px;
   border: 0;
-  border-bottom: 1px solid transparent;
+  border-radius: 7px;
   background: transparent;
   color: var(--oj-text-sub);
   font-family: inherit;
-  font-size: 10.5px;
+  font-size: 12px;
+  font-weight: 500;
   cursor: pointer;
-  transition: color var(--oj-duration) var(--oj-ease), border-color var(--oj-duration) var(--oj-ease);
+  transition: background var(--oj-duration) var(--oj-ease), color var(--oj-duration) var(--oj-ease);
 }
 .quick-btn:hover {
   color: var(--oj-text);
 }
 .quick-btn.active {
-  border-bottom-color: var(--oj-text);
-  color: var(--oj-text);
+  background: var(--oj-card);
+  color: var(--oj-primary);
   font-weight: 600;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
 }
 .query-actions {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-left: auto;
-  padding-bottom: 1px;
 }
 .reset-link {
   border: 0;
   background: none;
-  padding: 0;
+  padding: 4px 2px;
   font-family: inherit;
-  font-size: 10.5px;
+  font-size: 12.5px;
   color: var(--oj-text-sub);
   cursor: pointer;
 }
@@ -362,29 +442,22 @@ onMounted(() => {
   color: var(--oj-primary);
 }
 
-/* 表卡 */
-.table-card {
-  background: var(--oj-card);
-  border: 1px solid var(--oj-border);
-  border-radius: 4px;
-  overflow: hidden;
-}
 .list-head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 16px;
-  padding: 13px 16px 12px;
-  border-bottom: 1px solid var(--oj-border);
+  padding: 16px 20px 12px;
 }
 .list-title {
   margin: 0;
-  font-size: 16px;
+  font-size: 15.5px;
   font-weight: 700;
   letter-spacing: -0.02em;
 }
 .list-meta {
-  font-size: 10.5px;
+  margin: 0;
+  font-size: 12px;
   color: var(--oj-text-weak);
 }
 
@@ -395,32 +468,48 @@ onMounted(() => {
   display: none;
 }
 .id-cell {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--oj-text-weak);
 }
 .problem-cell {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+  min-width: 0;
 }
 .title-link {
+  font-size: 13.5px;
   color: var(--oj-gray-800);
   font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   transition: color var(--oj-duration) var(--oj-ease);
 }
 .title-link:hover {
   color: var(--oj-primary);
 }
-.lang-text {
-  font-size: 10.5px;
-  color: var(--oj-text-sub);
+.lang-chip {
+  display: inline-flex;
+  padding: 2px 7px;
+  white-space: nowrap;
+  border-radius: 6px;
+  background: var(--oj-gray-100);
+  font-family: var(--oj-font-mono);
+  font-size: 11.5px;
+  color: var(--oj-gray-700);
 }
-.status-cell {
-  font-size: 11px;
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 6px;
+  font-size: 12px;
   font-weight: 600;
+  white-space: nowrap;
 }
 .num {
-  font-size: 10.5px;
+  font-size: 12.5px;
   color: var(--oj-gray-700);
 }
 .num.dim,
@@ -428,53 +517,73 @@ onMounted(() => {
   color: var(--oj-text-weak);
 }
 .submit-time {
-  font-size: 11px;
+  font-size: 12.5px;
   color: var(--oj-text-sub);
 }
 .row-go {
   display: inline-flex;
-  font-size: 10.5px;
-  color: var(--oj-text-weak);
-  transition: color var(--oj-duration) var(--oj-ease);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--oj-primary);
 }
 .row-go:hover {
-  color: var(--oj-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .table-foot {
   display: flex;
   justify-content: flex-end;
-  padding: 14px 18px;
+  padding: 14px 20px;
   border-top: 1px solid var(--oj-border);
 }
 
-@media (max-width: 900px) {
-  .submission-page {
-    padding: 28px 18px 52px;
-  }
-  .log-totals {
+@media (max-width: 980px) {
+  .query-side {
+    margin-left: 0;
     width: 100%;
-    margin-top: 16px;
-    padding-top: 14px;
-    border-top: 1px solid var(--oj-border);
+    justify-content: space-between;
   }
-  .total-item:first-child {
-    padding-left: 0;
-    border-left: 0;
-    text-align: left;
+}
+@media (max-width: 860px) {
+  .submission-page {
+    padding: 24px 18px 52px;
+  }
+  .log-head {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .lm-item {
+    flex: 1;
+    padding: 0 10px;
+  }
+  .lm-item:first-child {
+    padding-left: 4px;
+  }
+  .query-bar {
+    padding: 14px;
   }
   .query-pid,
-  .query-status,
+  .query-status {
+    flex: 1 1 140px;
+    width: auto;
+  }
   .query-range {
     width: 100%;
   }
-  .query-actions {
-    margin-left: 0;
-  }
   .query-presets {
-    width: 100%;
+    flex-wrap: wrap;
+  }
+  .list-head {
+    padding: 14px 14px 10px;
   }
   .list-meta {
     display: none;
+  }
+  .table-foot {
+    justify-content: center;
+    padding: 12px 10px;
+    overflow-x: auto;
   }
 }
 </style>

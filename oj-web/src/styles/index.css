@@ -1,35 +1,45 @@
 /* =====================================================
-   CodeOJ 设计体系 v6「工作台」（Design Tokens）
+   CodeOJ 设计体系 v7「墨白」（Design Tokens）
    -----------------------------------------------------
-   一套面向在线判题的工具型界面：冷灰白底、白色面板、
-   细线分区、蓝色只做操作信号，等宽字体承担所有数据。
-   不用纸纹、不用宋体、不用印章、不用大圆角和重投影。
-   页面之间靠信息结构区分，而不是靠装饰母题。
+   在 v6「工作台」的去模板化骨架上做三件事：
+   1) 建立真实的层次：纸白页面 + 浮起的卡片 + 三级投影，
+      墨色只留给品牌时刻（首页首屏、登录侧栏），不做全站暗色。
+   2) 放大排版：正文 14px、卡片标题 16px、页标题 28px，
+      表头从「10px 等宽大写」改回 12px 中文无衬线——等宽只服务数字。
+   3) 色彩有节奏：单一品牌蓝 + 三个状态色，浅底只做功能底色，
+      不引入第二种装饰色；深浅对比靠墨色块与留白，而不是堆色。
    ===================================================== */
 :root {
   /* ---------- 底与面 ---------- */
-  --oj-bg: #f4f6f9;
+  --oj-bg: #f5f7fa;
+  --oj-bg-deep: #eceff5;
   --oj-card: #ffffff;
+  --oj-card-muted: #fbfcfe;
+  --oj-ink: #0a1122;
+  --oj-ink-2: #121b30;
+  --oj-ink-3: #1c2740;
   --oj-gray-50: #f8fafc;
-  --oj-gray-100: #f1f4f7;
-  --oj-gray-200: #e4e9ef;
-  --oj-gray-300: #cfd7e0;
+  --oj-gray-100: #f1f4f8;
+  --oj-gray-200: #e5eaf1;
+  --oj-gray-300: #d0d8e3;
   --oj-gray-400: #98a2b3;
   --oj-gray-500: #667085;
-  --oj-gray-600: #475467;
+  --oj-gray-600: #4a5567;
   --oj-gray-700: #344054;
   --oj-gray-800: #1d2939;
   --oj-gray-900: #101828;
   --oj-white: #ffffff;
 
   /* ---------- 线 ---------- */
-  --oj-border: #e4e8ee;
-  --oj-border-strong: #cfd6e0;
+  --oj-border: #e6eaf1;
+  --oj-border-strong: #d3dae6;
 
   /* ---------- 信号色 ---------- */
   --oj-primary: #2855ff;
   --oj-primary-hover: #1d43d8;
+  --oj-primary-deep: #16309e;
   --oj-primary-soft: #eef2ff;
+  --oj-primary-softer: #f5f7ff;
   --oj-seal: #2855ff;          /* 兼容旧变量名，语义改为品牌蓝 */
   --oj-seal-hover: #1d43d8;
   --oj-seal-soft: #eef2ff;
@@ -47,7 +57,7 @@
   --oj-danger-border: #f3c4c5;
 
   /* ---------- 浅底色 ---------- */
-  --oj-tint-gray: #f1f4f7;
+  --oj-tint-gray: #f1f4f8;
   --oj-tint-primary: #eef2ff;
   --oj-tint-success: #e8f7f0;
   --oj-tint-warning: #fff6e8;
@@ -60,34 +70,36 @@
   --oj-bronze-light: #fdf0e7;
 
   /* ---------- 热力图：蓝色梯度 ---------- */
-  --oj-heat-0: #eef1f5;
+  --oj-heat-0: #edf0f5;
   --oj-heat-1: #dbe7ff;
   --oj-heat-2: #b9ccff;
   --oj-heat-3: #7fa3ff;
   --oj-heat-4: #2855ff;
 
   /* ---------- 代码 ---------- */
-  --oj-code-bg: #0d1117;
-  --oj-code-bg-soft: #151b24;
-  --oj-code-border: #232b36;
+  --oj-code-bg: #0b1220;
+  --oj-code-bg-soft: #121a2b;
+  --oj-code-border: #1f2a3d;
   --oj-code-text: #e6edf3;
-  --oj-code-text-sub: #8b949e;
+  --oj-code-text-sub: #8b96a8;
   --oj-code-keyword: #79c0ff;
   --oj-code-string: #a5d6a7;
   --oj-code-number: #ffd18a;
   --oj-code-comment: #6e7681;
 
   /* ---------- 形态 ---------- */
-  --oj-radius: 10px;
-  --oj-radius-md: 6px;
+  --oj-radius: 14px;
+  --oj-radius-md: 9px;
+  --oj-radius-sm: 7px;
   --oj-radius-pill: 999px;
-  --oj-shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.04);
-  --oj-shadow: 0 2px 8px rgba(16, 24, 40, 0.06);
-  --oj-ring-primary: 0 0 0 3px rgba(40, 85, 255, 0.14);
+  --oj-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --oj-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 28px -18px rgba(15, 23, 42, 0.22);
+  --oj-shadow-lg: 0 2px 4px rgba(15, 23, 42, 0.04), 0 24px 56px -24px rgba(15, 23, 42, 0.28);
+  --oj-ring-primary: 0 0 0 3px rgba(40, 85, 255, 0.15);
 
   /* ---------- 节奏 ---------- */
   --oj-ease: cubic-bezier(0.2, 0, 0, 1);
-  --oj-duration: 0.16s;
+  --oj-duration: 0.18s;
 
   /* ---------- 语义别名 ---------- */
   --oj-text: var(--oj-gray-900);
@@ -119,15 +131,15 @@
   --el-color-info: var(--oj-gray-600);
   --el-color-info-light-9: var(--oj-gray-100);
 
-  --el-border-radius-base: 6px;
-  --el-border-radius-small: 4px;
+  --el-border-radius-base: 8px;
+  --el-border-radius-small: 6px;
   --el-border-radius-round: 999px;
 
   --el-bg-color: var(--oj-card);
   --el-bg-color-page: var(--oj-bg);
   --el-bg-color-overlay: var(--oj-card);
-  --el-mask-color: rgba(244, 246, 249, 0.78);
-  --el-mask-color-extra-light: rgba(244, 246, 249, 0.4);
+  --el-mask-color: rgba(245, 247, 250, 0.8);
+  --el-mask-color-extra-light: rgba(245, 247, 250, 0.4);
 
   --el-text-color-primary: var(--oj-gray-900);
   --el-text-color-regular: var(--oj-gray-700);
@@ -150,10 +162,10 @@
   --el-fill-color-darker: var(--oj-gray-300);
   --el-fill-color-blank: var(--oj-card);
 
-  --el-box-shadow: 0 2px 8px rgba(16, 24, 40, 0.06);
-  --el-box-shadow-light: 0 1px 4px rgba(16, 24, 40, 0.05);
-  --el-box-shadow-lighter: 0 1px 2px rgba(16, 24, 40, 0.04);
-  --el-box-shadow-dark: 0 12px 32px rgba(16, 24, 40, 0.14);
+  --el-box-shadow: 0 12px 32px -12px rgba(15, 23, 42, 0.18);
+  --el-box-shadow-light: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -16px rgba(15, 23, 42, 0.16);
+  --el-box-shadow-lighter: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --el-box-shadow-dark: 0 16px 40px rgba(15, 23, 42, 0.18);
 
   --el-disabled-bg-color: var(--oj-gray-100);
   --el-disabled-text-color: var(--oj-gray-400);
@@ -165,10 +177,10 @@
   --el-table-border-color: var(--oj-border);
   --el-table-border: 1px solid var(--oj-border);
   --el-table-text-color: var(--oj-gray-800);
-  --el-table-header-text-color: var(--oj-gray-500);
-  --el-table-row-hover-bg-color: var(--oj-gray-50);
-  --el-table-current-row-bg-color: var(--oj-gray-100);
-  --el-table-header-bg-color: var(--oj-gray-50);
+  --el-table-header-text-color: var(--oj-gray-600);
+  --el-table-row-hover-bg-color: #f7f9fd;
+  --el-table-current-row-bg-color: var(--oj-primary-softer);
+  --el-table-header-bg-color: #f8fafc;
   --el-table-bg-color: var(--oj-card);
   --el-table-tr-bg-color: var(--oj-card);
   --el-table-expanded-cell-bg-color: var(--oj-card);
@@ -179,12 +191,12 @@
   --el-input-hover-border-color: var(--oj-border-strong);
   --el-input-focus-border-color: var(--oj-primary);
   --el-input-placeholder-color: var(--oj-gray-400);
-  --el-input-border-radius: 6px;
+  --el-input-border-radius: 8px;
 
   --el-dialog-bg-color: var(--oj-card);
-  --el-dialog-border-radius: 10px;
-  --el-dialog-box-shadow: 0 24px 64px rgba(16, 24, 40, 0.18);
-  --el-overlay-color-lighter: rgba(16, 24, 40, 0.36);
+  --el-dialog-border-radius: 16px;
+  --el-dialog-box-shadow: 0 32px 80px -24px rgba(15, 23, 42, 0.32);
+  --el-overlay-color-lighter: rgba(10, 17, 34, 0.42);
 
   --el-pagination-bg-color: transparent;
   --el-pagination-button-bg-color: transparent;
@@ -209,22 +221,21 @@ body,
 
 body {
   font-size: 14px;
-  line-height: 1.65;
+  line-height: 1.7;
   font-feature-settings: 'kern' 1, 'liga' 1;
 }
 
-/* 冷灰底上只留极淡的网格暗示，不再有纸纹 */
+/* 页面底色：顶部两团极淡的品牌光晕，让白卡浮起来，而不是躺在纯灰上 */
 body::before {
   content: '';
   position: fixed;
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background-image:
-    linear-gradient(rgba(16, 24, 40, 0.018) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(16, 24, 40, 0.018) 1px, transparent 1px);
-  background-size: 32px 32px;
-  opacity: 0.5;
+  background:
+    radial-gradient(1100px 540px at 84% -14%, rgba(40, 85, 255, 0.07), transparent 62%),
+    radial-gradient(860px 480px at 4% -12%, rgba(99, 102, 241, 0.05), transparent 58%),
+    linear-gradient(180deg, #f7f8fb 0%, var(--oj-bg) 340px);
 }
 
 ::selection {
@@ -293,14 +304,14 @@ a {
    ===================================================== */
 .display {
   font-family: var(--oj-font-display);
-  font-weight: 700;
+  font-weight: 720;
   letter-spacing: -0.03em;
 }
 
 .folio {
   font-family: var(--oj-font-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.06em;
+  font-size: 11px;
+  letter-spacing: 0.04em;
   color: var(--oj-text-weak);
   font-variant-numeric: tabular-nums;
 }
@@ -328,10 +339,10 @@ a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 6px;
-  background: var(--oj-primary);
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #3358ff, var(--oj-primary));
   color: #fff;
   font-family: var(--oj-font-mono);
   font-size: 11px;
@@ -341,13 +352,24 @@ a {
   flex-shrink: 0;
 }
 
+/* 小节标签：取代旧版大写等宽眉标，中文小字 + 中等字重 */
+.section-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--oj-text-sub);
+}
+
 /* =====================================================
    页面骨架
    ===================================================== */
 .page-container {
-  max-width: 1240px;
+  max-width: 1200px;
   margin: 0 auto;
-  padding: 38px 32px 72px;
+  padding: 36px 32px 80px;
 }
 
 .card,
@@ -356,7 +378,7 @@ a {
   background: var(--oj-card);
   border: 1px solid var(--oj-border);
   border-radius: var(--oj-radius);
-  padding: 24px 26px;
+  padding: 26px 28px;
   box-shadow: var(--oj-shadow-sm);
 }
 
@@ -365,17 +387,17 @@ a {
   margin: 0 0 6px;
   font-family: var(--oj-font-display);
   font-size: 19px;
-  font-weight: 700;
+  font-weight: 720;
   letter-spacing: -0.02em;
   line-height: 1.4;
 }
 
 .card h3,
 .sheet h3 {
-  margin: 20px 0 10px;
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 0.01em;
+  margin: 22px 0 10px;
+  font-size: 15px;
+  font-weight: 680;
+  letter-spacing: 0.005em;
 }
 
 .page-head {
@@ -384,26 +406,26 @@ a {
   justify-content: space-between;
   gap: 24px;
   flex-wrap: wrap;
-  padding-bottom: 13px;
-  margin-bottom: 20px;
+  padding-bottom: 16px;
+  margin-bottom: 22px;
   border-bottom: 1px solid var(--oj-border);
 }
 
 .page-head-title {
   margin: 0;
   font-family: var(--oj-font-display);
-  font-size: 26px;
-  font-weight: 700;
-  line-height: 1.22;
+  font-size: 28px;
+  font-weight: 720;
+  line-height: 1.2;
   letter-spacing: -0.035em;
   color: var(--oj-text);
 }
 
 .page-head-sub {
-  margin: 6px 0 0;
-  max-width: 46em;
-  font-size: 12.5px;
-  line-height: 1.7;
+  margin: 7px 0 0;
+  max-width: 48em;
+  font-size: 13px;
+  line-height: 1.75;
   color: var(--oj-text-sub);
 }
 
@@ -413,24 +435,24 @@ a {
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-  margin-bottom: 18px;
+  margin-bottom: 20px;
 }
 
 .oj-page-title,
 .page-container h1 {
   margin: 0;
   font-family: var(--oj-font-display);
-  font-size: 24px;
-  font-weight: 750;
-  letter-spacing: -0.03em;
-  line-height: 1.3;
+  font-size: 26px;
+  font-weight: 720;
+  letter-spacing: -0.032em;
+  line-height: 1.25;
   color: var(--oj-text);
 }
 
 .oj-page-sub {
-  margin: 6px 0 0;
+  margin: 7px 0 0;
   font-size: 13px;
-  line-height: 1.65;
+  line-height: 1.7;
   color: var(--oj-text-sub);
 }
 
@@ -454,10 +476,9 @@ a {
   align-items: flex-start;
   gap: 20px;
   flex-wrap: wrap;
-  padding: 26px 28px 24px;
+  padding: 28px 30px 26px;
   margin-bottom: 24px;
   border: 1px solid var(--oj-border);
-  border-top: 1px solid var(--oj-border);
   border-radius: var(--oj-radius);
   background: var(--oj-card);
   box-shadow: var(--oj-shadow-sm);
@@ -468,7 +489,7 @@ a {
   margin: 0;
   font-family: var(--oj-font-display);
   font-size: 30px;
-  font-weight: 750;
+  font-weight: 720;
   letter-spacing: -0.04em;
   line-height: 1.25;
   color: var(--oj-text);
@@ -513,7 +534,7 @@ a {
 
 .oj-stage .oj-stage-label {
   margin-top: 4px;
-  font-size: 11px;
+  font-size: 11.5px;
   letter-spacing: 0.02em;
   color: var(--oj-text-sub);
   white-space: nowrap;
@@ -524,7 +545,7 @@ a {
   display: flex;
   align-items: center;
   gap: 30px;
-  padding: 17px 22px;
+  padding: 18px 24px;
   margin-bottom: 24px;
   background: var(--oj-card);
   border: 1px solid var(--oj-border);
@@ -550,9 +571,7 @@ a {
 }
 
 .oj-banner .oj-banner-label {
-  font-family: var(--oj-font-mono);
-  font-size: 9.5px;
-  letter-spacing: 0.1em;
+  font-size: 11.5px;
   color: var(--oj-text-weak);
   margin-top: 5px;
 }
@@ -579,7 +598,7 @@ a {
     gap: 12px;
   }
   .page-head-title {
-    font-size: 24px;
+    font-size: 25px;
   }
   .oj-banner {
     display: grid;
@@ -612,16 +631,16 @@ a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 34px;
+  min-width: 36px;
   height: 24px;
-  padding: 0 7px;
-  border-radius: 4px;
-  background: var(--oj-gray-50);
-  border: 1px solid var(--oj-border);
+  padding: 0 8px;
+  border-radius: 6px;
+  background: var(--oj-gray-100);
+  border: 1px solid transparent;
   color: var(--oj-text-sub);
   font-family: var(--oj-font-mono);
   font-weight: 500;
-  font-size: 11px;
+  font-size: 11.5px;
   font-variant-numeric: tabular-nums;
   flex-shrink: 0;
 }
@@ -630,8 +649,8 @@ a {
 .oj-diff {
   display: inline-flex;
   align-items: center;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 12.5px;
+  font-weight: 620;
   white-space: nowrap;
   color: var(--oj-gray-600);
 }
@@ -653,12 +672,27 @@ a {
   --el-button-hover-text-color: var(--oj-text);
   --el-button-hover-bg-color: var(--oj-gray-50);
   --el-button-hover-border-color: var(--oj-gray-300);
-  border-radius: 6px;
+  height: 34px;
+  padding: 0 15px;
+  border-radius: 8px;
   font-weight: 600;
   letter-spacing: 0.01em;
   transition: color var(--oj-duration) var(--oj-ease),
     background var(--oj-duration) var(--oj-ease),
-    border-color var(--oj-duration) var(--oj-ease);
+    border-color var(--oj-duration) var(--oj-ease),
+    box-shadow var(--oj-duration) var(--oj-ease);
+}
+.el-button--large {
+  height: 40px;
+  padding: 0 20px;
+  font-size: 14px;
+  border-radius: 9px;
+}
+.el-button--small {
+  height: 28px;
+  padding: 0 11px;
+  font-size: 12px;
+  border-radius: 7px;
 }
 .el-button--primary {
   --el-button-bg-color: var(--oj-primary);
@@ -668,15 +702,27 @@ a {
   --el-button-hover-border-color: var(--oj-primary-hover);
   --el-button-active-bg-color: #1736b8;
   --el-button-active-border-color: #1736b8;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.1), transparent 60%);
+  box-shadow: 0 1px 2px rgba(40, 85, 255, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+.el-button--primary:hover {
+  box-shadow: 0 4px 14px -4px rgba(40, 85, 255, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+.el-button--danger {
+  box-shadow: 0 1px 2px rgba(229, 72, 77, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 .el-button.is-link {
   border: 0;
+  height: auto;
+  padding: 0;
 }
 .el-button.is-disabled:not(.is-link):not(.is-text),
 .el-button.is-disabled:not(.is-link):not(.is-text):hover {
   background: var(--oj-gray-100);
+  background-image: none;
   border-color: var(--oj-border);
   color: var(--oj-gray-400);
+  box-shadow: none;
   cursor: not-allowed;
 }
 .el-button.is-text:hover {
@@ -686,9 +732,14 @@ a {
 .el-input__wrapper,
 .el-textarea__inner,
 .el-select__wrapper {
-  border-radius: 6px;
+  border-radius: 8px;
   background: var(--oj-card);
   box-shadow: 0 0 0 1px var(--oj-border) inset;
+  transition: box-shadow var(--oj-duration) var(--oj-ease);
+}
+.el-input__wrapper:hover,
+.el-select__wrapper:hover {
+  box-shadow: 0 0 0 1px var(--oj-border-strong) inset;
 }
 .el-input__wrapper.is-focus,
 .el-select__wrapper.is-focused,
@@ -696,49 +747,51 @@ a {
   box-shadow: 0 0 0 1px var(--oj-primary) inset, var(--oj-ring-primary);
 }
 .el-textarea__inner {
-  padding: 8px 11px;
+  padding: 9px 12px;
+}
+.el-input--large .el-input__wrapper {
+  padding: 2px 14px;
 }
 
 .el-table {
   --el-table-border-color: var(--oj-border);
-  --el-table-row-hover-bg-color: var(--oj-gray-50);
-  --el-table-header-bg-color: var(--oj-gray-50);
-  --el-table-header-text-color: var(--oj-text-weak);
+  --el-table-row-hover-bg-color: #f7f9fd;
+  --el-table-header-bg-color: #f8fafc;
+  --el-table-header-text-color: var(--oj-gray-600);
   background: var(--oj-card);
-  font-size: 13px;
+  font-size: 13.5px;
 }
 
 /* 管理端表格外壳：表与分页收进同一张卡，避免分页浮在页面底色上 */
 .admin-table-shell {
   background: var(--oj-card);
   border: 1px solid var(--oj-border);
-  border-radius: 10px;
+  border-radius: var(--oj-radius);
   box-shadow: var(--oj-shadow-sm);
   overflow: hidden;
 }
 .admin-table-shell .el-pagination {
-  padding: 10px 16px;
+  padding: 12px 16px;
   border-top: 1px solid var(--oj-border);
 }
 .el-table th.el-table__cell {
-  font-family: var(--oj-font-mono);
-  font-weight: 500;
-  font-size: 10px;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  color: var(--oj-text-weak);
-  padding: 10px 0;
+  font-family: var(--oj-font-sans);
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  color: var(--oj-gray-600);
+  padding: 11px 0;
   border-bottom: 1px solid var(--oj-border);
 }
 .el-table td.el-table__cell {
-  padding: 12px 0;
+  padding: 13px 0;
   border-bottom: 1px solid var(--oj-border);
 }
 .el-table tr:last-child td.el-table__cell {
   border-bottom: 0;
 }
 .el-table__empty-block {
-  min-height: 120px;
+  min-height: 140px;
 }
 .el-table__empty-text {
   color: var(--oj-text-weak);
@@ -747,30 +800,35 @@ a {
 
 .el-dialog {
   border: 1px solid var(--oj-border);
-  border-radius: 10px;
-  padding: 22px 24px;
-  box-shadow: 0 24px 50px -22px rgba(16, 24, 40, 0.35);
+  border-radius: 16px;
+  padding: 24px 26px;
+  box-shadow: 0 32px 80px -24px rgba(15, 23, 42, 0.32);
 }
 .el-dialog__title {
   font-family: var(--oj-font-display);
   font-size: 19px;
-  font-weight: 750;
+  font-weight: 720;
   letter-spacing: -0.02em;
 }
 .el-dialog__header {
-  padding-bottom: 14px;
+  padding-bottom: 15px;
   border-bottom: 1px solid var(--oj-border);
-  margin-bottom: 18px;
+  margin-bottom: 20px;
+}
+.el-message-box {
+  border-radius: 14px;
+  border: 1px solid var(--oj-border);
 }
 
 .el-tag {
-  border-radius: 4px;
-  font-size: 11px;
+  border-radius: 6px;
+  font-size: 11.5px;
   font-weight: 500;
   letter-spacing: 0.01em;
   border-color: transparent;
   background: var(--oj-gray-100);
   color: var(--oj-gray-700);
+  padding: 0 8px;
 }
 .el-tag--success {
   background: var(--oj-success-soft);
@@ -790,29 +848,29 @@ a {
 }
 
 .el-pagination {
-  --el-pagination-font-size: 12px;
-  --el-pagination-button-width: 28px;
-  --el-pagination-button-height: 28px;
+  --el-pagination-font-size: 12.5px;
+  --el-pagination-button-width: 30px;
+  --el-pagination-button-height: 30px;
   font-family: var(--oj-font-mono);
   color: var(--oj-text-sub);
 }
 .el-pagination .el-pager li {
-  border-radius: 4px;
+  border-radius: 8px;
   font-family: var(--oj-font-mono);
   font-weight: 500;
 }
 .el-pagination .el-pager li.is-active {
-  background: var(--oj-primary-soft);
-  color: var(--oj-primary);
-  font-weight: 700;
-  box-shadow: none;
+  background: var(--oj-primary);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(40, 85, 255, 0.35);
 }
 
 .el-select-dropdown,
 .el-picker__popper {
-  border-radius: 8px;
+  border-radius: 10px;
   border: 1px solid var(--oj-border);
-  box-shadow: 0 12px 32px rgba(16, 24, 40, 0.12);
+  box-shadow: 0 16px 40px -16px rgba(15, 23, 42, 0.22);
 }
 .el-select-dropdown__item.is-selected {
   color: var(--oj-primary);
@@ -833,27 +891,27 @@ a {
 
 .el-empty {
   --el-empty-description-margin-top: 12px;
-  padding: 28px 0;
+  padding: 32px 0;
 }
 .el-empty__image {
-  opacity: 0.45;
+  opacity: 0.4;
   filter: grayscale(1);
 }
 .el-empty__description p {
   color: var(--oj-text-sub);
-  font-size: 12.5px;
+  font-size: 13px;
   letter-spacing: 0.01em;
 }
 
 .el-loading-mask {
-  background: rgba(244, 246, 249, 0.72);
+  background: rgba(245, 247, 250, 0.72);
 }
 .el-loading-spinner .path {
   stroke: var(--oj-primary);
 }
 
 .el-tabs__item {
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 500;
   color: var(--oj-text-sub);
 }
@@ -876,7 +934,7 @@ a {
 .el-collapse-item__header {
   background: transparent;
   border-bottom: 1px solid var(--oj-border);
-  font-size: 13.5px;
+  font-size: 14px;
 }
 .el-collapse-item__wrap {
   background: transparent;
@@ -887,15 +945,27 @@ a {
   border-radius: 99px;
 }
 .el-checkbox__inner {
-  border-radius: 3px;
+  border-radius: 4px;
 }
 .el-alert {
-  border-radius: 6px;
+  border-radius: 10px;
 }
 .el-message {
-  border-radius: 6px;
+  border-radius: 10px;
   border: 1px solid var(--oj-border);
-  box-shadow: 0 8px 24px rgba(16, 24, 40, 0.1);
+  box-shadow: 0 12px 32px -12px rgba(15, 23, 42, 0.22);
+}
+.el-dropdown-menu {
+  padding: 5px;
+}
+.el-dropdown-menu__item {
+  border-radius: 7px;
+  padding: 8px 12px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.el-popper.is-light {
+  border-radius: 10px;
 }
 
 .el-carousel__item {
@@ -906,12 +976,12 @@ a {
 /* 页面进入：轻微上浮，不做花哨位移。用普通 CSS 动画而不是 Vue Transition：
    异步页面加载后可能替换根节点，Transition 的 enter-from 类会滞留在新根节点上。 */
 .page-fade {
-  animation: page-in 0.18s var(--oj-ease) both;
+  animation: page-in 0.22s var(--oj-ease) backwards;
 }
 @keyframes page-in {
   from {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;

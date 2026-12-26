@@ -37,10 +37,27 @@ let editor: monaco.editor.IStandaloneCodeEditor | null = null
 let changeDisposable: monaco.IDisposable | null = null
 
 onMounted(() => {
+  // 与卡片底色 --oj-code-bg (#0b1220) 同源的深色主题：Monaco 内置 vs-dark 底色偏灰 (#1e1e1e)，
+  // 嵌在深蓝黑卡片里会出现一圈色差边框
+  monaco.editor.defineTheme('oj-dark', {
+    base: 'vs-dark',
+    inherit: true,
+    rules: [],
+    colors: {
+      'editor.background': '#0b1220',
+      'editor.lineHighlightBackground': '#111a2e',
+      'editorLineNumber.foreground': '#4d5b76',
+      'editorLineNumber.activeForeground': '#8fb0ff',
+      'editor.selectionBackground': '#254080',
+      'editorCursor.foreground': '#8fb0ff',
+      'editorIndentGuide.background': '#1a2438',
+      'editorIndentGuide.activeBackground': '#2c3c5c',
+    },
+  })
   editor = monaco.editor.create(editorEl.value!, {
     value: props.modelValue ?? '',
     language: MONACO_LANGUAGE[props.language] ?? 'cpp',
-    theme: 'vs-dark',
+    theme: 'oj-dark',
     automaticLayout: true, // 随容器自适应（论文 5.7）
     fontSize: prefs.fontSize,
     fontFamily:

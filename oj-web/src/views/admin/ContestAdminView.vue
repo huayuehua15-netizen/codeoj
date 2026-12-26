@@ -4,61 +4,107 @@
     description="创建、编辑、删除竞赛，维护起止时间与题目集。"
   >
     <template #actions>
-      <el-button type="primary" @click="openCreate">创建竞赛</el-button>
+      <el-button type="primary" @click="openCreate">
+        <svg class="btn-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+        创建竞赛
+      </el-button>
     </template>
 
     <div class="admin-table-shell">
+      <div class="table-toolbar">
+        <div class="toolbar-left">
+          <span class="head-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M8 21h8M12 17v4" /><path d="M7 4h10v5a5 5 0 0 1-10 0V4z" /><path d="M17 5h3v2a4 4 0 0 1-4 4M7 5H4v2a4 4 0 0 0 4 4" />
+            </svg>
+          </span>
+          <span class="toolbar-title">全部竞赛</span>
+          <span class="count-pill mono">{{ contests.length }}</span>
+        </div>
+        <div class="toolbar-right">
+          <span v-if="contests.some((c) => c.status === 1)" class="live-hint">
+            <i class="live-dot" aria-hidden="true" />{{ contests.filter((c) => c.status === 1).length }} 场进行中
+          </span>
+          <span class="toolbar-hint">题目按选择顺序对应字母题号 A / B / C…</span>
+        </div>
+      </div>
+
       <el-table :data="contests" v-loading="loading" empty-text="还没有竞赛，点右上角「创建竞赛」开始">
-        <el-table-column prop="id" label="ID" width="56">
+        <el-table-column prop="id" label="ID" width="68">
           <template #default="{ row }">
-            <span class="mono id-cell">{{ String(row.id).padStart(3, '0') }}</span>
+            <span class="mono id-cell">#{{ row.id }}</span>
           </template>
         </el-table-column>
-        <el-table-column prop="title" label="比赛名称" min-width="200" />
-        <el-table-column label="时间" min-width="280">
+        <el-table-column prop="title" label="比赛名称" min-width="260">
           <template #default="{ row }">
-            <span class="mono time-cell">{{ formatDateTime(row.startTime) }} — {{ formatDateTime(row.endTime) }}</span>
+            <div class="contest-cell">
+              <span class="contest-title">{{ row.title }}</span>
+              <span v-if="row.description" class="contest-desc">{{ row.description }}</span>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column label="状态" width="86">
+        <el-table-column label="起止时间" width="212">
           <template #default="{ row }">
-            <el-tag :type="statusInfo(row.status).type" size="small">{{ statusInfo(row.status).label }}</el-tag>
+            <div class="time-stack">
+              <div class="time-line">
+                <span class="time-label">开始</span>
+                <span class="mono time-cell">{{ formatDateTime(row.startTime) }}</span>
+              </div>
+              <div class="time-line">
+                <span class="time-label">结束</span>
+                <span class="mono time-cell">{{ formatDateTime(row.endTime) }}</span>
+              </div>
+            </div>
           </template>
         </el-table-column>
-        <el-table-column prop="problemCount" label="题数" width="64" align="right">
+        <el-table-column label="状态" width="100">
           <template #default="{ row }">
-            <span class="mono tabular">{{ row.problemCount }}</span>
+            <span class="status-pill" :class="row.status === 1 ? 'st-live' : row.status === 0 ? 'st-pending' : 'st-ended'">
+              <i class="pill-dot" aria-hidden="true" />{{ statusInfo(row.status).label }}
+            </span>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="130">
+        <el-table-column prop="problemCount" label="题数" width="72" align="center">
           <template #default="{ row }">
-            <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
-            <el-button link type="danger" @click="remove(row)">删除</el-button>
+            <span class="count-num mono">{{ row.problemCount }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="120" fixed="right" align="right">
+          <template #default="{ row }">
+            <div class="row-actions">
+              <el-button link type="primary" size="small" @click="openEdit(row)">编辑</el-button>
+              <el-button link type="danger" size="small" @click="remove(row)">删除</el-button>
+            </div>
           </template>
         </el-table-column>
       </el-table>
     </div>
 
-      <el-dialog v-model="dialogVisible" :title="editingId ? '编辑竞赛' : '创建竞赛'" width="min(620px, 94vw)">
-        <el-form :model="form" label-width="90px">
-          <el-form-item label="比赛名称"><el-input v-model="form.title" maxlength="200" /></el-form-item>
-          <el-form-item label="说明"><el-input v-model="form.description" type="textarea" :rows="3" maxlength="500" /></el-form-item>
-          <el-form-item label="起止时间">
-            <el-date-picker v-model="timeRange" type="datetimerange" value-format="YYYY-MM-DDTHH:mm:ss"
-              start-placeholder="开始时间" end-placeholder="结束时间" style="width: 100%" />
-          </el-form-item>
-          <el-form-item label="比赛题目">
+    <el-dialog v-model="dialogVisible" :title="editingId ? '编辑竞赛' : '创建竞赛'" width="min(620px, 94vw)" class="contest-dialog" append-to-body>
+      <el-form :model="form" label-position="top">
+        <el-form-item label="比赛名称"><el-input v-model="form.title" maxlength="200" placeholder="输入竞赛名称" /></el-form-item>
+        <el-form-item label="比赛说明"><el-input v-model="form.description" type="textarea" :rows="3" maxlength="500" placeholder="赛制说明、面向对象或注意事项（选填）" /></el-form-item>
+        <el-form-item label="起止时间">
+          <el-date-picker v-model="timeRange" type="datetimerange" value-format="YYYY-MM-DDTHH:mm:ss"
+            start-placeholder="开始时间" end-placeholder="结束时间" style="width: 100%" />
+        </el-form-item>
+        <el-form-item label="比赛题目">
+          <div class="field-stack">
             <el-select v-model="form.problemIds" multiple filterable style="width: 100%"
               placeholder="选择题目（按顺序对应字母题号 A/B/C…）">
               <el-option v-for="p in allProblems" :key="p.id" :label="`${p.id}. ${p.title}`" :value="p.id" />
             </el-select>
-          </el-form-item>
-        </el-form>
-        <template #footer>
-          <el-button @click="dialogVisible = false">取消</el-button>
-          <el-button type="primary" :loading="saving" @click="save">保存</el-button>
-        </template>
-      </el-dialog>
+            <span class="field-hint">已选 {{ form.problemIds.length }} 题，顺序即题目字母编号顺序</span>
+          </div>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="dialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="saving" @click="save">保存</el-button>
+      </template>
+    </el-dialog>
   </AdminShell>
 </template>
 
@@ -176,12 +222,205 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.id-cell {
-  font-size: 11px;
+.admin-table-shell {
+  background: var(--oj-card);
+  border: 1px solid var(--oj-border);
+  border-radius: var(--oj-radius);
+  box-shadow: var(--oj-shadow-sm);
+  overflow: hidden;
+}
+.table-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 18px;
+  background: #fbfcfe;
+  border-bottom: 1px solid var(--oj-border);
+}
+.toolbar-left,
+.toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.head-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--oj-primary-soft);
+  color: var(--oj-primary);
+}
+.toolbar-title {
+  font-size: 15px;
+  font-weight: 680;
+  color: var(--oj-text);
+}
+.count-pill {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--oj-gray-100);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--oj-text-sub);
+}
+.live-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--oj-success);
+}
+.live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.toolbar-hint {
+  font-size: 12px;
   color: var(--oj-text-weak);
 }
-.time-cell {
-  font-size: 10px;
+.btn-icon {
+  margin-right: 5px;
+}
+.id-cell {
+  font-size: 12px;
   color: var(--oj-text-sub);
+}
+.contest-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 2px 0;
+  min-width: 0;
+}
+.contest-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--oj-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.contest-desc {
+  font-size: 12px;
+  color: var(--oj-text-sub);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.time-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.time-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.time-label {
+  font-size: 11px;
+  color: var(--oj-text-weak);
+  flex-shrink: 0;
+}
+.time-cell {
+  font-size: 12px;
+  color: var(--oj-text-sub);
+}
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+.pill-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.st-live {
+  background: var(--oj-success-soft);
+  color: var(--oj-success);
+}
+.st-pending {
+  background: var(--oj-primary-soft);
+  color: var(--oj-primary);
+}
+.st-ended {
+  background: var(--oj-gray-100);
+  color: var(--oj-gray-500);
+}
+.count-num {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--oj-text);
+}
+.row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+.row-actions :deep(.el-button + .el-button) {
+  margin-left: 0;
+}
+.row-actions :deep(.el-button.is-link) {
+  font-size: 12.5px;
+  font-weight: 550;
+}
+.field-stack {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  gap: 6px;
+}
+.field-hint {
+  font-size: 12px;
+  color: var(--oj-text-sub);
+}
+
+@media (max-width: 700px) {
+  .table-toolbar {
+    padding: 12px 14px;
+  }
+  .toolbar-hint {
+    display: none;
+  }
+}
+</style>
+
+<style>
+.contest-dialog .el-form-item__label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--oj-gray-700);
+  padding-bottom: 6px !important;
+  line-height: 1.4;
+}
+.contest-dialog .el-form-item {
+  margin-bottom: 18px;
+}
+.contest-dialog .el-dialog__footer {
+  padding-top: 16px;
+  border-top: 1px solid var(--oj-border);
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.contest-dialog .el-dialog__footer .el-button + .el-button {
+  margin-left: 0;
 }
 </style>

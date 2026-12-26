@@ -1,19 +1,31 @@
 <template>
   <div class="leaderboard-page">
-    <header class="page-head honor-head">
+    <header class="honor-head">
       <div>
-        <h1 class="page-head-title">排行榜</h1>
-        <p class="page-head-sub">按解题数排序，同数者先达成者在前。榜单只记录结果，不记录资历。</p>
+        <h1 class="page-title">排行榜</h1>
+        <p class="page-sub">按解题数排序，同数者先达成者在前。榜单只记录结果，不记录资历。</p>
       </div>
-      <p class="honor-meta" aria-label="全站统计">
-        <span>{{ summary.solverCount }} 位解题者</span>
-        <span>最高 {{ summary.maxAcCount }} 题</span>
-        <span>{{ summary.totalSubmit }} 次提交</span>
-        <span>通过率 {{ summary.overallAcceptRate }}%</span>
-      </p>
+      <dl class="honor-meta" aria-label="全站统计">
+        <div class="hm-item">
+          <dt>解题者</dt>
+          <dd>{{ summary.solverCount }}<small>人</small></dd>
+        </div>
+        <div class="hm-item">
+          <dt>最高解题数</dt>
+          <dd>{{ summary.maxAcCount }}</dd>
+        </div>
+        <div class="hm-item">
+          <dt>累计提交</dt>
+          <dd>{{ summary.totalSubmit.toLocaleString() }}</dd>
+        </div>
+        <div class="hm-item">
+          <dt>整体通过率</dt>
+          <dd>{{ summary.overallAcceptRate }}<small>%</small></dd>
+        </div>
+      </dl>
     </header>
 
-    <!-- 前三名：一条横向名单，不做领奖台 -->
+    <!-- 前三名：三张荣誉卡，金/银/铜徽章做点缀 -->
     <section v-if="podium.length" class="top-three" aria-label="前三名">
       <article
         v-for="entry in podium"
@@ -21,14 +33,25 @@
         class="top-item"
         :class="`top-${entry.rank}`"
       >
-        <span class="top-rank">{{ String(entry.rank).padStart(2, '0') }}</span>
-        <span class="top-avatar" :style="{ background: avatarColor(entry.rank) }">
-          <img v-if="entry.avatar" class="avatar-img" :src="entry.avatar" alt="" />
-          <template v-else>{{ (entry.username || '?').slice(0, 1).toUpperCase() }}</template>
-        </span>
-        <span class="top-name">{{ entry.username || `用户 ${entry.userId}` }}</span>
-        <span class="top-rate">{{ entry.acceptRate ?? 0 }}%</span>
-        <span class="top-ac">{{ entry.acCount }}<small>AC</small></span>
+        <div class="top-head">
+          <span class="medal" :class="`medal-${entry.rank}`" aria-label="第 {{ entry.rank }} 名">{{ entry.rank }}</span>
+          <span class="top-label">{{ entry.rank === 1 ? '榜首' : entry.rank === 2 ? '亚军' : '季军' }}</span>
+          <span class="top-rate">通过率 {{ entry.acceptRate ?? 0 }}%</span>
+        </div>
+        <div class="top-body">
+          <span class="top-avatar" :style="{ background: avatarColor(entry.rank) }">
+            <img v-if="entry.avatar" class="avatar-img" :src="entry.avatar" alt="" />
+            <template v-else>{{ (entry.username || '?').slice(0, 1).toUpperCase() }}</template>
+          </span>
+          <div class="top-id">
+            <p class="top-name">{{ entry.username || `用户 ${entry.userId}` }}</p>
+            <p class="top-sub">解题 {{ entry.acCount }} 题</p>
+          </div>
+          <span class="top-ac">{{ entry.acCount }}<small>AC</small></span>
+        </div>
+        <div class="top-bar" aria-hidden="true">
+          <i :style="{ width: `${maxAc ? Math.round((entry.acCount / maxAc) * 100) : 0}%` }" />
+        </div>
       </article>
     </section>
 
@@ -36,15 +59,13 @@
       <div class="roster-head">
         <div class="roster-title">
           <h2>完整榜单</h2>
-        </div>
-        <div class="roster-tools">
           <p class="roster-sub">共 {{ total }} 位解题者 · 按 AC 数降序</p>
-          <el-select v-model="size" style="width: 118px" aria-label="每页条数" @change="reload">
-            <el-option :value="10" label="每页 10 条" />
-            <el-option :value="20" label="每页 20 条" />
-            <el-option :value="50" label="每页 50 条" />
-          </el-select>
         </div>
+        <el-select v-model="size" style="width: 120px" aria-label="每页条数" @change="reload">
+          <el-option :value="10" label="每页 10 条" />
+          <el-option :value="20" label="每页 20 条" />
+          <el-option :value="50" label="每页 50 条" />
+        </el-select>
       </div>
 
       <el-table
@@ -55,14 +76,14 @@
         :empty-text="loadFailed ? '排行榜暂时读取失败，请稍后重试' : '还没有人上榜，快去成为第一个'"
         class="roster-table"
       >
-        <el-table-column prop="rank" label="名次" width="76">
+        <el-table-column prop="rank" label="名次" width="86">
           <template #default="{ row }">
-            <span v-if="row.rank <= 3" class="rank-mark" :class="`mark-${row.rank}`">{{ String(row.rank).padStart(2, '0') }}</span>
+            <span v-if="row.rank <= 3" class="rank-mark" :class="`mark-${row.rank}`">{{ row.rank }}</span>
             <span v-else class="rank-plain tabular">{{ String(row.rank).padStart(2, '0') }}</span>
           </template>
         </el-table-column>
 
-        <el-table-column label="解题者" min-width="210">
+        <el-table-column label="解题者" min-width="200">
           <template #default="{ row }">
             <div class="user-cell">
               <span class="avatar" :style="{ background: avatarColor(row.rank) }" aria-hidden="true">
@@ -74,7 +95,7 @@
           </template>
         </el-table-column>
 
-        <el-table-column label="解题数" width="200">
+        <el-table-column label="解题数" width="210">
           <template #default="{ row }">
             <div class="ac-cell">
               <span class="ac-num tabular">{{ row.acCount }}</span>
@@ -88,7 +109,7 @@
           </template>
         </el-table-column>
 
-        <el-table-column label="通过率" width="140" align="right">
+        <el-table-column label="通过率" width="150" align="right">
           <template #default="{ row }">
             <div class="rate-cell">
               <span class="rate-num tabular" :class="rateClass(row.acceptRate)">{{ row.acceptRate ?? 0 }}%</span>
@@ -97,7 +118,7 @@
           </template>
         </el-table-column>
 
-        <el-table-column label="最后活跃" width="140" align="right">
+        <el-table-column label="最后活跃" width="130" align="right">
           <template #default="{ row }">
             <span class="last-active">{{ relativeTime(row.lastSubmitAt) }}</span>
           </template>
@@ -173,9 +194,12 @@ function rateClass(rate?: number) {
   return 'low'
 }
 
-/** 只给第一名一点颜色，其余统一石墨色，避免彩色头像拼盘 */
+/** 前三名用金/银/铜柔和色阶，其余统一石墨灰，保持榜单克制 */
 function avatarColor(rank: number) {
-  return rank === 1 ? 'var(--oj-primary)' : 'var(--oj-gray-700)'
+  if (rank === 1) return '#c08a2d'
+  if (rank === 2) return '#7c8798'
+  if (rank === 3) return '#ad6740'
+  return 'var(--oj-gray-500)'
 }
 
 function rankRowClass({ row }: { row: LeaderboardItem }) {
@@ -187,99 +211,204 @@ onMounted(load)
 
 <style scoped>
 .leaderboard-page {
-  max-width: 1120px;
+  max-width: 1180px;
   margin: 0 auto;
-  padding: 36px 32px 64px;
+  padding: 36px 32px 72px;
+}
+.page-title {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 730;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+  color: var(--oj-text);
+}
+.page-sub {
+  margin: 8px 0 0;
+  font-size: 13.5px;
+  color: var(--oj-text-sub);
 }
 
 .honor-head {
+  display: flex;
   align-items: flex-end;
+  justify-content: space-between;
+  gap: 28px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
 }
 .honor-meta {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 0;
   margin: 0;
-  padding-bottom: 2px;
-  font-size: 10.5px;
-  color: var(--oj-text-weak);
+  padding: 11px 6px;
+  background: var(--oj-card);
+  border: 1px solid var(--oj-border);
+  border-radius: 12px;
+  box-shadow: var(--oj-shadow-sm);
 }
-.honor-meta span + span::before {
-  content: '·';
-  margin: 0 8px;
-  color: var(--oj-gray-300);
+.hm-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 16px;
+  border-right: 1px solid var(--oj-border);
+}
+.hm-item:last-child {
+  border-right: 0;
+}
+.hm-item dt {
+  font-size: 11px;
+  color: var(--oj-text-weak);
+  order: 2;
+}
+.hm-item dd {
+  margin: 0;
+  order: 1;
+  font-family: var(--oj-font-mono);
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  color: var(--oj-text);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+.hm-item dd small {
+  font-size: 11px;
+  font-weight: 500;
+  margin-left: 2px;
+  color: var(--oj-text-sub);
 }
 
-/* ---------- 前三名：横向名单 ---------- */
+/* ---------- 前三名荣誉卡 ---------- */
 .top-three {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin: 18px 0 20px;
-  border-top: 1px solid var(--oj-border);
-  border-bottom: 1px solid var(--oj-border);
+  gap: 18px;
+  margin-bottom: 22px;
 }
 .top-item {
-  display: grid;
-  grid-template-columns: 24px 30px minmax(0, 1fr) auto auto;
-  gap: 10px;
+  padding: 20px 22px 18px;
+  background: var(--oj-card);
+  border: 1px solid var(--oj-border);
+  border-radius: var(--oj-radius);
+  box-shadow: var(--oj-shadow-sm);
+  transition: box-shadow var(--oj-duration) var(--oj-ease), transform var(--oj-duration) var(--oj-ease);
+}
+.top-item:hover {
+  box-shadow: var(--oj-shadow);
+  transform: translateY(-2px);
+}
+.top-1 {
+  border-color: #ecd8b0;
+  background: linear-gradient(155deg, #fffcf5 0%, #ffffff 65%);
+}
+.top-head {
+  display: flex;
   align-items: center;
-  padding: 11px 16px;
-  border-right: 1px solid var(--oj-border);
+  gap: 9px;
 }
-.top-item:last-child {
-  border-right: 0;
-}
-.top-rank {
+.medal {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font-family: var(--oj-font-mono);
-  font-size: 10px;
-  color: var(--oj-text-weak);
-}
-.top-1 .top-rank {
-  color: var(--oj-primary);
+  font-size: 12px;
   font-weight: 700;
+  color: #fff;
+}
+.medal-1 { background: linear-gradient(145deg, #e0aa4e, #b9821f); box-shadow: 0 4px 10px -4px rgba(192, 138, 45, 0.6); }
+.medal-2 { background: linear-gradient(145deg, #96a1b3, #687487); }
+.medal-3 { background: linear-gradient(145deg, #c67f58, #9c5b37); }
+.top-label {
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--oj-gray-700);
+}
+.top-rate {
+  margin-left: auto;
+  font-size: 11.5px;
+  color: var(--oj-text-sub);
+  font-variant-numeric: tabular-nums;
+}
+.top-body {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin-top: 18px;
 }
 .top-avatar {
-  width: 28px;
-  height: 28px;
-  border-radius: 4px;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   color: #fff;
-  font-size: 11px;
+  font-size: 19px;
   font-weight: 700;
   overflow: hidden;
+  flex-shrink: 0;
 }
 .avatar-img {
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
-.top-name {
+.top-id {
   min-width: 0;
-  font-size: 12.5px;
-  font-weight: 600;
+}
+.top-name {
+  margin: 0;
+  font-size: 16.5px;
+  font-weight: 700;
   color: var(--oj-text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.top-rate {
-  font-family: var(--oj-font-mono);
-  font-size: 9.5px;
-  color: var(--oj-text-weak);
+.top-sub {
+  margin: 3px 0 0;
+  font-size: 12px;
+  color: var(--oj-text-sub);
 }
 .top-ac {
+  margin-left: auto;
   font-family: var(--oj-font-mono);
-  font-size: 12px;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
   color: var(--oj-text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .top-ac small {
-  margin-left: 3px;
-  font-size: 8px;
+  margin-left: 4px;
+  font-family: var(--oj-font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   color: var(--oj-text-weak);
 }
+.top-bar {
+  height: 5px;
+  margin-top: 16px;
+  border-radius: 99px;
+  background: var(--oj-gray-100);
+  overflow: hidden;
+}
+.top-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--oj-gray-400);
+}
+.top-1 .top-bar i { background: linear-gradient(90deg, #d49a35, #e8bd67); }
+.top-2 .top-bar i { background: #96a1b3; }
+.top-3 .top-bar i { background: #c67f58; }
+
 .good { color: var(--oj-success); }
 .mid { color: var(--oj-warning); }
 .low { color: var(--oj-danger); }
@@ -288,31 +417,27 @@ onMounted(load)
 .roster-card {
   background: var(--oj-card);
   border: 1px solid var(--oj-border);
-  border-radius: 4px;
+  border-radius: var(--oj-radius);
+  box-shadow: var(--oj-shadow-sm);
   overflow: hidden;
 }
 .roster-head {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: 20px;
-  padding: 13px 16px 12px;
-  border-bottom: 1px solid var(--oj-border);
+  padding: 18px 22px 15px;
 }
 .roster-title h2 {
   margin: 0;
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 700;
   letter-spacing: -0.02em;
 }
-.roster-tools {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
 .roster-sub {
-  font-size: 10.5px;
-  color: var(--oj-text-weak);
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--oj-text-sub);
 }
 
 .roster-table {
@@ -323,49 +448,56 @@ onMounted(load)
 }
 .roster-table :deep(.el-table__row td) {
   border-bottom: 1px solid var(--oj-border);
+  padding: 13px 0;
+}
+.roster-table :deep(.top-row td) {
+  background: #fcfdff;
 }
 .roster-table :deep(.el-table__row:last-child td) {
   border-bottom: 0;
 }
 .rank-mark {
-  display: inline-block;
-  min-width: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
   font-family: var(--oj-font-mono);
-  font-size: 10.5px;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
 }
-.mark-1 {
-  color: var(--oj-primary);
-}
-.mark-2,
-.mark-3 {
-  color: var(--oj-text-sub);
-}
+.mark-1 { background: #c08a2d; }
+.mark-2 { background: #7c8798; }
+.mark-3 { background: #ad6740; }
 .rank-plain {
   font-family: var(--oj-font-mono);
-  font-size: 10px;
+  font-size: 12px;
   color: var(--oj-text-weak);
+  padding-left: 6px;
 }
 
 .user-cell {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 11px;
 }
 .avatar {
-  width: 26px;
-  height: 26px;
-  border-radius: 5px;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   color: #fff;
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 700;
   flex-shrink: 0;
   overflow: hidden;
 }
 .uname {
+  font-size: 14px;
   font-weight: 600;
   color: var(--oj-gray-800);
 }
@@ -373,18 +505,18 @@ onMounted(load)
 .ac-cell {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 12px;
 }
 .ac-num {
   font-family: var(--oj-font-mono);
-  font-weight: 600;
-  font-size: 12px;
+  font-weight: 650;
+  font-size: 14px;
   min-width: 24px;
 }
 .ac-track {
   flex: 1;
   max-width: 120px;
-  height: 2px;
+  height: 6px;
   border-radius: 99px;
   background: var(--oj-gray-100);
   overflow: hidden;
@@ -393,7 +525,8 @@ onMounted(load)
   display: block;
   height: 100%;
   border-radius: 99px;
-  background: var(--oj-gray-400);
+  background: var(--oj-primary);
+  opacity: 0.85;
   transition: width 0.3s var(--oj-ease);
 }
 
@@ -405,49 +538,61 @@ onMounted(load)
 }
 .rate-num {
   font-family: var(--oj-font-mono);
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 650;
 }
 .rate-sub {
-  font-size: 9px;
+  font-size: 11px;
   color: var(--oj-text-weak);
 }
 .last-active {
   color: var(--oj-text-sub);
-  font-size: 11px;
+  font-size: 12.5px;
 }
 
 .table-foot {
   display: flex;
   justify-content: flex-end;
-  padding: 14px 18px;
+  padding: 14px 22px;
   border-top: 1px solid var(--oj-border);
 }
 
-@media (max-width: 860px) {
-  .leaderboard-page {
-    padding: 28px 18px 52px;
-  }
-  .honor-meta {
-    width: 100%;
-    padding-top: 10px;
-  }
+@media (max-width: 960px) {
   .top-three {
     grid-template-columns: 1fr;
-    margin: 16px 0;
+    gap: 12px;
   }
-  .top-item {
-    border-right: 0;
-    border-bottom: 1px solid var(--oj-border);
+  .honor-head {
+    flex-direction: column;
+    align-items: stretch;
   }
-  .top-item:last-child {
-    border-bottom: 0;
+  .honor-meta {
+    justify-content: space-between;
+  }
+  .hm-item {
+    flex: 1;
+    padding: 0 10px;
+  }
+  .hm-item:first-child {
+    padding-left: 4px;
+  }
+}
+@media (max-width: 640px) {
+  .leaderboard-page {
+    padding: 24px 16px 52px;
+  }
+  .page-title {
+    font-size: 26px;
+  }
+  .hm-item dd {
+    font-size: 16px;
   }
   .roster-head {
-    flex-direction: column;
-    align-items: flex-start;
+    padding: 14px 16px 10px;
   }
-  .roster-sub {
-    display: none;
+  .table-foot {
+    justify-content: center;
+    padding: 12px 10px;
   }
 }
 </style>

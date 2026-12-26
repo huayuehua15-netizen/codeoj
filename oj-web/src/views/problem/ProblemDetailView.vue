@@ -9,7 +9,7 @@
   </div>
 
   <div v-else class="problem-detail">
-    <!-- 左：题面 -->
+    <!-- 左：题面 + 本题提交历史 -->
     <article class="statement">
       <header class="prob-head">
         <div v-if="courseId" class="course-context">
@@ -19,8 +19,10 @@
         </div>
 
         <div class="title-row">
-          <h1 class="prob-title">{{ problem.title }}</h1>
-          <span class="prob-id">#{{ String(problem.id).padStart(4, '0') }}</span>
+          <div class="title-main">
+            <span class="prob-id">#{{ String(problem.id).padStart(4, '0') }}</span>
+            <h1 class="prob-title">{{ problem.title }}</h1>
+          </div>
           <button
             v-if="userStore.isLoggedIn"
             class="fav-btn"
@@ -29,7 +31,7 @@
             :aria-pressed="favorited"
             @click="toggleFav"
           >
-            <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"
+            <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"
               :fill="favorited ? 'currentColor' : 'none'"
               stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
               <path d="M12 3.2 L14.7 8.7 L20.8 9.6 L16.4 13.9 L17.4 20 L12 17.2 L6.6 20 L7.6 13.9 L3.2 9.6 L9.3 8.7 Z" />
@@ -60,24 +62,20 @@
         <div class="prob-tags">
           <span class="tag-caption">支持语言</span>
           <span v-for="l in allowedLanguages" :key="l.value" class="tag tag-lang">{{ l.label }}</span>
-          <span v-if="problem.entryFunction" class="tag tag-fn" title="实现该入口函数，平台按返回值判分">函数题 · 入口 {{ problem.entryFunction }}</span>
-          <span v-for="t in problem.tags || []" :key="t" class="tag">{{ t }}</span>
+          <span v-if="problem.entryFunction" class="tag tag-fn" title="实现该入口函数，平台按返回值判分">函数题 · {{ problem.entryFunction }}</span>
+          <span v-for="t in problem.tags || []" :key="t" class="tag tag-topic">{{ t }}</span>
         </div>
       </header>
 
       <section class="statement-section">
-        <div class="section-label">
-          <h2>题目描述</h2>
-        </div>
+        <h2 class="sec-title">题目描述</h2>
         <div class="statement-body">
           <MarkdownPreview :content="statementContent" />
         </div>
       </section>
 
       <section v-if="problem.samples && problem.samples.length" class="statement-section">
-        <div class="section-label">
-          <h2>样例</h2>
-        </div>
+        <h2 class="sec-title">样例</h2>
         <div class="samples">
           <div v-for="(s, i) in problem.samples" :key="i" class="sample-set">
             <div class="sample-item">
@@ -97,9 +95,30 @@
           </div>
         </div>
       </section>
+
+      <!-- 本题提交历史：放在左栏题面末尾，右栏专注编辑器与判题反馈，避免左右高度悬殊 -->
+      <section v-if="userStore.isLoggedIn && mySubmissions.length" class="statement-section history-section">
+        <div class="sec-head">
+          <h2 class="sec-title">我的提交</h2>
+          <router-link :to="{ path: '/submissions', query: { problemId: problem.id } }" class="sec-more">全部记录</router-link>
+        </div>
+        <ul class="history-list">
+          <li v-for="s in mySubmissions" :key="s.id">
+            <router-link :to="`/submissions/${s.id}`" class="history-item">
+              <span
+                class="history-status"
+                :style="{ color: statusColor(s.status), background: statusTint(s.status) }"
+              >{{ statusLabel(s.status) }}</span>
+              <span class="history-lang">{{ langLabel(s.language) }}</span>
+              <span class="history-time">{{ relativeTime(s.createdAt) }}</span>
+              <svg class="history-caret" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+            </router-link>
+          </li>
+        </ul>
+      </section>
     </article>
 
-    <!-- 右：代码台 -->
+    <!-- 右：代码台（sticky） -->
     <aside class="workspace">
       <div class="editor-card">
         <div class="editor-toolbar">
@@ -129,7 +148,7 @@
           <span>{{ language.toUpperCase() }} · 语法高亮</span>
           <span v-if="draftSavedAt" class="draft-chip">草稿已保存 {{ draftSavedAt }}</span>
           <span v-else-if="draftRestored" class="draft-chip">已恢复草稿</span>
-          <span>Ctrl / ⌘ + Enter 提交</span>
+          <span class="foot-shortcut"><kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>Enter</kbd> 提交</span>
         </div>
       </div>
 
@@ -198,55 +217,31 @@
         </div>
       </section>
 
-      <!-- 未提交时的常驻说明：让右栏不是一块空白 -->
+      <!-- 未提交时的常驻说明：紧凑两行网格，不占半屏 -->
       <section v-if="judgeState === 'IDLE'" class="judge-card judge-idle">
         <div class="judge-head">
           <span class="judge-title">判题流程</span>
+          <span class="judge-hint">实时推送</span>
         </div>
         <div class="idle-flow">
           <div class="idle-step">
-            <div>
-              <strong>提交入队</strong>
-              <span>代码进入判题队列</span>
-            </div>
+            <strong>提交入队</strong>
+            <span>代码进入判题队列</span>
           </div>
           <div class="idle-step">
-            <div>
-              <strong>编译构建</strong>
-              <span>在沙箱内编译当前语言</span>
-            </div>
+            <strong>编译构建</strong>
+            <span>沙箱内编译当前语言</span>
           </div>
           <div class="idle-step">
-            <div>
-              <strong>逐用例运行</strong>
-              <span>限制时间与内存并比对输出</span>
-            </div>
+            <strong>逐用例运行</strong>
+            <span>限制时间内存比对</span>
           </div>
           <div class="idle-step">
-            <div>
-              <strong>实时判定</strong>
-              <span>结果推送到本页并留存记录</span>
-            </div>
+            <strong>实时判定</strong>
+            <span>结果推送并留存</span>
           </div>
         </div>
-        <p class="idle-note">提交后无需手动刷新。评测机空闲时通常几秒内返回；高峰期请以队列状态为准。</p>
-      </section>
-
-      <!-- 本题提交历史：对着上次的错误改代码，不必切去提交记录页 -->
-      <section v-if="userStore.isLoggedIn && mySubmissions.length" class="judge-card history-card">
-        <div class="judge-head">
-          <span class="judge-title">我的提交</span>
-          <span class="folio">共 {{ mySubmissions.length }} 次</span>
-        </div>
-        <ul class="history-list">
-          <li v-for="s in mySubmissions" :key="s.id">
-            <router-link :to="`/submissions/${s.id}`" class="history-item">
-              <span class="history-status">{{ statusLabel(s.status) }}</span>
-              <span class="history-lang">{{ langLabel(s.language) }}</span>
-              <span class="history-time">{{ relativeTime(s.createdAt) }}</span>
-            </router-link>
-          </li>
-        </ul>
+        <p class="idle-note">提交后无需刷新。评测机空闲时通常几秒内返回；高峰期以队列状态为准。</p>
       </section>
     </aside>
   </div>
@@ -751,12 +746,12 @@ onMounted(() => window.addEventListener('keydown', onGlobalKeydown))
 }
 
 .problem-detail {
-  max-width: 1320px;
+  max-width: 1360px;
   margin: 0 auto;
-  padding: 34px 32px 60px;
+  padding: 28px 32px 72px;
   display: grid;
-  grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr);
-  gap: 22px;
+  grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+  gap: 24px;
   align-items: start;
 }
 
@@ -765,90 +760,94 @@ onMounted(() => window.addEventListener('keydown', onGlobalKeydown))
   min-width: 0;
   background: var(--oj-card);
   border: 1px solid var(--oj-border);
-  border-radius: 4px;
-  padding: 22px 24px 26px;
+  border-radius: var(--oj-radius);
+  padding: 28px 30px 30px;
+  box-shadow: var(--oj-shadow-sm);
 }
-.prob-topline {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--oj-border);
-}
+
 .course-context {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
-  padding: 7px 0;
-  border-bottom: 1px solid var(--oj-border);
-  font-size: 10.5px;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: -8px 0 20px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--oj-primary-softer);
+  border: 1px solid var(--oj-primary-soft);
+  font-size: 12.5px;
   color: var(--oj-text-sub);
 }
 .course-context-tag {
   flex-shrink: 0;
-  font-size: 10px;
+  padding: 1px 8px;
+  border-radius: 5px;
+  background: var(--oj-primary-soft);
+  font-size: 11.5px;
   font-weight: 600;
   color: var(--oj-primary);
 }
 .course-context-link {
   margin-left: auto;
   flex-shrink: 0;
-  font-weight: 650;
+  font-weight: 600;
+  font-size: 12.5px;
   color: var(--oj-primary);
 }
 .course-context-link:hover {
   text-decoration: underline;
+  text-underline-offset: 3px;
 }
-@media (max-width: 768px) {
-  .course-context {
-    flex-wrap: wrap;
-  }
-  .course-context-link {
-    margin-left: 0;
-  }
-}
+
 .title-row {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
-  margin-top: 0;
+  justify-content: space-between;
+  gap: 16px;
 }
-.prob-title {
-  margin: 0;
-  flex: 1;
+.title-main {
   min-width: 0;
-  font-size: 28px;
-  font-weight: 750;
-  line-height: 1.35;
-  letter-spacing: -0.04em;
-  color: var(--oj-text);
 }
 .prob-id {
-  flex-shrink: 0;
-  padding-top: 7px;
+  display: inline-block;
   font-family: var(--oj-font-mono);
-  font-size: 10px;
-  color: var(--oj-text-weak);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--oj-primary);
+  letter-spacing: 0.02em;
+}
+.prob-title {
+  margin: 4px 0 0;
+  font-size: 28px;
+  font-weight: 730;
+  line-height: 1.25;
+  letter-spacing: -0.035em;
+  color: var(--oj-text);
 }
 .fav-btn {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   flex-shrink: 0;
-  margin-top: 5px;
-  padding: 4px 9px;
+  margin-top: 4px;
+  height: 34px;
+  padding: 0 13px;
   border: 1px solid var(--oj-border);
-  border-radius: 4px;
-  background: var(--oj-gray-50);
+  border-radius: 9px;
+  background: var(--oj-card);
   color: var(--oj-text-sub);
   font-family: inherit;
-  font-size: 10.5px;
+  font-size: 12.5px;
+  font-weight: 550;
   cursor: pointer;
-  transition: color var(--oj-duration) var(--oj-ease), border-color var(--oj-duration) var(--oj-ease);
+  transition: color var(--oj-duration) var(--oj-ease), border-color var(--oj-duration) var(--oj-ease),
+    background var(--oj-duration) var(--oj-ease);
 }
-.fav-btn:hover,
+.fav-btn:hover {
+  color: var(--oj-primary);
+  border-color: var(--oj-info-border);
+  background: var(--oj-primary-softer);
+}
 .fav-btn.active {
   color: var(--oj-primary);
   border-color: var(--oj-info-border);
@@ -858,91 +857,112 @@ onMounted(() => window.addEventListener('keydown', onGlobalKeydown))
 .prob-meta {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  margin: 14px 0 0;
-  padding: 10px 0;
-  border-top: 1px solid var(--oj-border);
-  border-bottom: 1px solid var(--oj-border);
+  margin: 22px 0 0;
+  padding: 14px 6px;
+  background: #f8fafc;
+  border: 1px solid var(--oj-border);
+  border-radius: 12px;
 }
 .prob-meta .meta-item {
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  padding: 0 14px;
+  gap: 4px;
+  padding: 0 16px;
   border-right: 1px solid var(--oj-border);
-}
-.prob-meta .meta-item:first-child {
-  padding-left: 0;
 }
 .prob-meta .meta-item:last-child {
   border-right: 0;
 }
 .prob-meta dt {
-  font-size: 9.5px;
-  color: var(--oj-text-weak);
+  font-size: 11.5px;
+  color: var(--oj-text-sub);
+  order: 2;
 }
 .prob-meta dd {
   margin: 0;
-  font-size: 11.5px;
-  color: var(--oj-gray-700);
+  order: 1;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--oj-text);
+  font-variant-numeric: tabular-nums;
 }
 .prob-meta dd .meta-frac {
   margin-left: 5px;
-  font-size: 8.5px;
+  font-size: 11px;
+  font-weight: 400;
   color: var(--oj-text-weak);
 }
+
 .prob-tags {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 10px;
-  margin-top: 10px;
+  gap: 6px;
+  margin-top: 16px;
 }
 .tag-caption {
-  font-size: 9.5px;
+  font-size: 12px;
   color: var(--oj-text-weak);
+  margin-right: 4px;
 }
 .tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.tag-lang {
+  background: var(--oj-primary-softer);
+  color: var(--oj-primary);
   font-family: var(--oj-font-mono);
-  font-size: 9.5px;
-  line-height: 1.5;
-  color: var(--oj-text-sub);
+  font-size: 11.5px;
+  font-weight: 500;
 }
-.tag + .tag::before {
-  content: '·';
-  margin-right: 6px;
-  color: var(--oj-gray-300);
-}
-.tag-lang,
 .tag-fn {
+  background: var(--oj-tint-warning);
+  color: var(--oj-warning);
+  font-weight: 600;
+}
+.tag-topic {
+  background: var(--oj-gray-100);
   color: var(--oj-text-sub);
 }
 
 .statement-section {
-  margin-top: 24px;
+  margin-top: 30px;
+  padding-top: 24px;
+  border-top: 1px solid var(--oj-border);
 }
-.section-label {
+.sec-title {
+  margin: 0 0 16px;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--oj-text);
+}
+.sec-head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--oj-border);
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
-.section-label h2 {
+.sec-head .sec-title {
   margin: 0;
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
 }
-.section-label span {
-  font-family: var(--oj-font-mono);
-  font-size: 8.5px;
-  letter-spacing: 0.08em;
-  color: var(--oj-text-weak);
+.sec-more {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--oj-primary);
+}
+.sec-more:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .statement-body {
-  max-width: 46em;
+  max-width: 48em;
 }
 
 /* 样例 */
@@ -954,12 +974,12 @@ onMounted(() => window.addEventListener('keydown', onGlobalKeydown))
 .sample-set {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  gap: 12px;
 }
 .sample-item {
   border: 1px solid var(--oj-border);
-  border-radius: 7px;
-  background: var(--oj-gray-50);
+  border-radius: 11px;
+  background: var(--oj-card);
   overflow: hidden;
   min-width: 0;
 }
@@ -967,34 +987,37 @@ onMounted(() => window.addEventListener('keydown', onGlobalKeydown))
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 6px 11px;
+  padding: 8px 13px;
   border-bottom: 1px solid var(--oj-border);
-  background: var(--oj-card);
+  background: #f8fafc;
 }
 .sample-title {
-  font-size: 9.5px;
+  font-size: 12px;
+  font-weight: 600;
   color: var(--oj-text-sub);
 }
 .copy-btn {
   border: 0;
   background: none;
-  padding: 0;
+  padding: 2px 4px;
   font-family: inherit;
-  font-size: 10px;
-  color: var(--oj-text-weak);
+  font-size: 12px;
+  color: var(--oj-text-sub);
   cursor: pointer;
+  border-radius: 4px;
+  transition: color var(--oj-duration) var(--oj-ease);
 }
 .copy-btn:hover {
   color: var(--oj-primary);
 }
 .sample-item pre {
   margin: 0;
-  padding: 11px 12px;
-  min-height: 50px;
+  padding: 12px 14px;
+  min-height: 48px;
   white-space: pre-wrap;
   word-break: break-word;
   font-family: var(--oj-font-mono);
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.65;
   color: var(--oj-gray-800);
 }
@@ -1010,38 +1033,43 @@ onMounted(() => window.addEventListener('keydown', onGlobalKeydown))
 }
 .editor-card {
   border: 1px solid var(--oj-code-border);
-  border-radius: 4px;
+  border-radius: 14px;
   overflow: hidden;
   background: var(--oj-code-bg);
+  box-shadow: var(--oj-shadow-lg);
 }
 
 /* 编辑区随桌面高度伸展，避免右栏上半截是编辑器、下半截大片空白的“半张卡片”视觉 */
 .editor-card :deep(.code-editor) {
-  height: clamp(440px, calc(100vh - 236px), 620px);
+  height: clamp(440px, calc(100vh - 250px), 680px);
 }
 .editor-toolbar {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 12px;
-  background: var(--oj-code-bg);
+  padding: 11px 14px;
+  background: #0e1626;
   border-bottom: 1px solid var(--oj-code-border);
 }
 .editor-toolbar .lang-select {
-  width: 118px;
+  width: 128px;
 }
 .editor-toolbar :deep(.el-select .el-select__wrapper),
 .editor-toolbar :deep(.el-select .el-input__wrapper) {
-  background: rgba(255, 255, 255, 0.06);
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16) inset;
-  min-height: 28px;
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14) inset;
+  min-height: 32px;
+  border-radius: 8px;
+}
+.editor-toolbar :deep(.el-select .el-select__wrapper:hover) {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.28) inset;
 }
 .editor-toolbar :deep(.el-select .el-select__placeholder),
 .editor-toolbar :deep(.el-select .el-select__selected-item),
 .editor-toolbar :deep(.el-select .el-input__inner) {
   color: var(--oj-code-text);
   font-family: var(--oj-font-mono);
-  font-size: 12px;
+  font-size: 12.5px;
 }
 .editor-toolbar :deep(.el-select .el-select__suffix),
 .editor-toolbar :deep(.el-select .el-input__suffix) {
@@ -1053,10 +1081,10 @@ onMounted(() => window.addEventListener('keydown', onGlobalKeydown))
   gap: 8px;
 }
 .editor-toolbar :deep(.el-button) {
-  height: 28px;
-  padding: 0 12px;
-  font-size: 12px;
-  border-radius: 5px;
+  height: 32px;
+  padding: 0 14px;
+  font-size: 12.5px;
+  border-radius: 8px;
 }
 .editor-toolbar .tool-btn {
   background: transparent;
@@ -1064,9 +1092,9 @@ onMounted(() => window.addEventListener('keydown', onGlobalKeydown))
   color: var(--oj-code-text);
 }
 .editor-toolbar .tool-btn:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.1);
   border-color: rgba(255, 255, 255, 0.4);
-  color: var(--oj-code-text);
+  color: #fff;
 }
 .editor-toolbar .submit-btn {
   border-color: var(--oj-primary);
@@ -1084,22 +1112,30 @@ onMounted(() => window.addEventListener('keydown', onGlobalKeydown))
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 6px 12px 7px;
+  gap: 10px;
+  padding: 8px 14px;
   border-top: 1px solid var(--oj-code-border);
-  font-family: var(--oj-font-mono);
-  font-size: 8.5px;
-  letter-spacing: 0.05em;
-  color: var(--oj-code-comment);
+  font-size: 11px;
+  color: #7c8899;
+  flex-wrap: wrap;
 }
-/* 草稿标记：深色代码区上用成功绿，表达"你的代码已保存" */
 .editor-foot .draft-chip {
   color: #57d9a3;
+}
+.editor-foot kbd {
+  font-family: var(--oj-font-mono);
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.05);
+  color: #b7c2d4;
 }
 
 /* 控制台 */
 .console-panel {
   border: 1px solid var(--oj-code-border);
-  border-radius: 8px;
+  border-radius: 14px;
   overflow: hidden;
   background: var(--oj-code-bg);
 }
@@ -1107,23 +1143,22 @@ onMounted(() => window.addEventListener('keydown', onGlobalKeydown))
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 12px;
+  padding: 10px 14px;
   border-bottom: 1px solid var(--oj-code-border);
 }
 .console-title {
-  font-family: var(--oj-font-mono);
-  font-size: 9px;
-  letter-spacing: 0.1em;
-  color: var(--oj-code-text-sub);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #c7d0dc;
 }
 .console-run {
   border: 1px solid rgba(255, 255, 255, 0.24);
-  border-radius: 4px;
+  border-radius: 7px;
   background: transparent;
   color: var(--oj-code-text);
   font-family: inherit;
-  font-size: 10.5px;
-  padding: 2px 9px;
+  font-size: 12px;
+  padding: 3px 10px;
   cursor: pointer;
 }
 .console-run:hover {
@@ -1131,7 +1166,7 @@ onMounted(() => window.addEventListener('keydown', onGlobalKeydown))
 }
 .console-input :deep(textarea) {
   font-family: var(--oj-font-mono);
-  font-size: 12px;
+  font-size: 12.5px;
   background: var(--oj-code-bg-soft);
   box-shadow: none;
   color: var(--oj-code-text);
@@ -1139,37 +1174,36 @@ onMounted(() => window.addEventListener('keydown', onGlobalKeydown))
   border-bottom: 1px solid var(--oj-code-border);
 }
 .console-out {
-  padding: 10px 12px;
+  padding: 12px 14px;
   min-height: 52px;
   color: var(--oj-code-text);
 }
 .console-err {
-  color: #e08a7d;
-  font-size: 12px;
+  color: #f87171;
+  font-size: 12.5px;
   margin-bottom: 6px;
   word-break: break-word;
 }
 .console-stdout {
   margin: 0;
   font-family: var(--oj-font-mono);
-  font-size: 12px;
+  font-size: 12.5px;
   white-space: pre-wrap;
   word-break: break-word;
 }
 .console-meta {
   margin-top: 8px;
-  font-family: var(--oj-font-mono);
-  font-size: 8.5px;
-  letter-spacing: 0.04em;
+  font-size: 11px;
   color: var(--oj-code-comment);
 }
 
 /* 判题状态 */
 .judge-card {
-  padding: 16px 18px 14px;
+  padding: 18px 20px 16px;
   background: var(--oj-card);
   border: 1px solid var(--oj-border);
-  border-radius: 4px;
+  border-radius: var(--oj-radius);
+  box-shadow: var(--oj-shadow-sm);
 }
 .judge-head {
   display: flex;
@@ -1178,14 +1212,18 @@ onMounted(() => window.addEventListener('keydown', onGlobalKeydown))
   margin-bottom: 12px;
 }
 .judge-title {
-  font-size: 12.5px;
+  font-size: 14.5px;
   font-weight: 700;
+}
+.judge-hint {
+  font-size: 11.5px;
+  color: var(--oj-text-weak);
 }
 .judge-steps {
   padding: 4px 0 0;
 }
 .judge-steps :deep(.el-step__title) {
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 500;
   letter-spacing: 0.01em;
 }
@@ -1215,42 +1253,38 @@ onMounted(() => window.addEventListener('keydown', onGlobalKeydown))
   background: var(--oj-border);
 }
 .judge-steps :deep(.el-step__icon) {
-  width: 22px;
-  height: 22px;
-  font-size: 10px;
+  width: 24px;
+  height: 24px;
+  font-size: 11px;
 }
 
 /* 未提交时的常驻说明 */
-.judge-idle {
-  padding-bottom: 16px;
-}
 .idle-flow {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 18px;
+  gap: 10px 18px;
 }
 .idle-step {
-  padding: 10px 0;
-  border-top: 1px solid var(--oj-border);
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--oj-gray-50);
 }
 .idle-step strong {
   display: block;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
   color: var(--oj-text);
 }
-.idle-step div > span {
+.idle-step span {
   display: block;
-  margin-top: 3px;
-  font-size: 10.5px;
+  margin-top: 2px;
+  font-size: 11.5px;
   line-height: 1.5;
   color: var(--oj-text-sub);
 }
 .idle-note {
-  margin: 10px 0 0;
-  padding-top: 11px;
-  border-top: 1px solid var(--oj-border);
-  font-size: 10.5px;
+  margin: 12px 0 0;
+  font-size: 11.5px;
   line-height: 1.65;
   color: var(--oj-text-sub);
 }
@@ -1259,40 +1293,37 @@ onMounted(() => window.addEventListener('keydown', onGlobalKeydown))
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 13px 14px;
-  border: 1px solid var(--oj-border);
-  border-left: 3px solid currentColor; /* 族色（绿/橙/红）由模板 :style 注入，图标与标题继承同族色 */
-  border-radius: 7px;
-  background: var(--oj-gray-50);
+  padding: 14px 16px;
+  border-radius: 11px;
 }
 .verdict-icon {
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   flex-shrink: 0;
   border-radius: 50%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   font-family: var(--oj-font-mono);
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 700;
-  border: 1px solid currentColor;
+  border: 2px solid currentColor;
 }
 .verdict-text {
   flex: 1;
   min-width: 0;
 }
 .verdict-label {
-  font-size: 18px;
-  font-weight: 750;
+  font-size: 19px;
+  font-weight: 720;
   line-height: 1.2;
   letter-spacing: -0.02em;
-  color: inherit; /* 判定族色由父级 :style 决定：AC 绿 / 超限橙 / 错误红 */
+  color: inherit;
 }
 .verdict-meta {
-  margin: 3px 0 0;
+  margin: 4px 0 0;
   font-family: var(--oj-font-mono);
-  font-size: 9.5px;
+  font-size: 11px;
   color: var(--oj-text-sub);
 }
 .verdict-actions {
@@ -1306,44 +1337,49 @@ onMounted(() => window.addEventListener('keydown', onGlobalKeydown))
   list-style: none;
   margin: 0;
   padding: 0;
+  border: 1px solid var(--oj-border);
+  border-radius: 11px;
+  overflow: hidden;
 }
 .history-item {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 2px;
-  border-top: 1px solid var(--oj-border);
-  font-size: 11.5px;
-  color: var(--oj-text-sub);
-  transition: color var(--oj-duration) var(--oj-ease);
+  gap: 12px;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--oj-border);
+  font-size: 13px;
+  transition: background var(--oj-duration) var(--oj-ease);
+}
+.history-list li:last-child .history-item {
+  border-bottom: 0;
 }
 .history-item:hover {
-  color: var(--oj-text);
-}
-.history-item:hover .history-status {
-  color: var(--oj-primary);
+  background: #f7f9fd;
 }
 .history-status {
-  font-weight: 650;
-  color: var(--oj-text);
-  width: 58px;
-  flex-shrink: 0;
+  min-width: 68px;
+  padding: 3px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
 }
 .history-lang {
   font-family: var(--oj-font-mono);
-  font-size: 10px;
-  color: var(--oj-text-weak);
-  width: 70px;
-  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--oj-text-sub);
 }
 .history-time {
   margin-left: auto;
-  font-family: var(--oj-font-mono);
-  font-size: 10px;
+  font-size: 12px;
   color: var(--oj-text-weak);
 }
+.history-caret {
+  color: var(--oj-gray-300);
+  flex-shrink: 0;
+}
 .judge-abort {
-  margin-top: 9px;
+  margin-top: 10px;
   text-align: center;
 }
 .abort-link {
@@ -1351,7 +1387,7 @@ onMounted(() => window.addEventListener('keydown', onGlobalKeydown))
   background: none;
   padding: 0;
   font-family: inherit;
-  font-size: 10.5px;
+  font-size: 11.5px;
   color: var(--oj-text-weak);
   cursor: pointer;
 }
@@ -1362,7 +1398,7 @@ onMounted(() => window.addEventListener('keydown', onGlobalKeydown))
 @media (max-width: 1080px) {
   .problem-detail {
     grid-template-columns: 1fr;
-    padding: 24px 20px 52px;
+    padding: 22px 20px 56px;
   }
   .workspace {
     position: static;
@@ -1375,21 +1411,29 @@ onMounted(() => window.addEventListener('keydown', onGlobalKeydown))
   }
 }
 @media (max-width: 620px) {
+  .statement {
+    padding: 20px 18px 22px;
+  }
+  .prob-title {
+    font-size: 23px;
+  }
   .prob-meta {
     grid-template-columns: 1fr 1fr;
+    row-gap: 12px;
   }
   .prob-meta .meta-item:nth-child(2) {
     border-right: 0;
   }
   .prob-meta .meta-item:nth-child(n + 3) {
     border-top: 1px solid var(--oj-border);
+    padding-top: 10px;
   }
   .verdict {
     flex-wrap: wrap;
   }
   .verdict-actions {
     width: 100%;
-    padding-left: 48px;
+    padding-left: 50px;
   }
 }
 </style>

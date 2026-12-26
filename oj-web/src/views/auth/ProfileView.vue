@@ -1,86 +1,114 @@
 <template>
   <div class="dossier">
-    <!-- 个人概览：身份、签名、摘要数据 -->
+    <!-- 个人概览：墨色身份横幅 + 悬浮读数条 -->
     <header class="dossier-head">
-      <div class="dossier-id">
-        <button
-          class="avatar-box"
-          type="button"
-          :disabled="uploadingAvatar"
-          aria-label="更换头像"
-          @click="avatarInput?.click()"
-        >
-          <img v-if="avatarUrl" class="avatar avatar-img" :src="avatarUrl" alt="我的头像" />
-          <span v-else class="avatar">{{ initial }}</span>
-          <span class="avatar-mask" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="3" /><path d="M12 3c2.4 0 4.6.9 6.3 2.4l1.7-1.4v5h-5l1.9-1.6A7 7 0 1 0 19 12h2a9 9 0 1 1-9-9z" />
-            </svg>
-            {{ uploadingAvatar ? '上传中…' : '更换' }}
-          </span>
-        </button>
-        <input
-          ref="avatarInput"
-          type="file"
-          accept="image/png,image/jpeg,image/webp"
-          class="sr-only"
-          tabindex="-1"
-          @change="onAvatarFile"
-        />
+      <div class="hero-main">
+        <div class="dossier-id">
+          <button
+            class="avatar-box"
+            type="button"
+            :disabled="uploadingAvatar"
+            aria-label="更换头像"
+            @click="avatarInput?.click()"
+          >
+            <img v-if="avatarUrl" class="avatar avatar-img" :src="avatarUrl" alt="我的头像" />
+            <span v-else class="avatar">{{ initial }}</span>
+            <span class="avatar-mask" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14.5 4h-5L7.8 6.5H4.5A2.5 2.5 0 0 0 2 9v8a2.5 2.5 0 0 0 2.5 2.5h15A2.5 2.5 0 0 0 22 17V9a2.5 2.5 0 0 0-2.5-2.5h-3.3L14.5 4z" />
+                <circle cx="12" cy="12.5" r="3.5" />
+              </svg>
+              <span>{{ uploadingAvatar ? '上传中…' : '更换头像' }}</span>
+            </span>
+          </button>
+          <input
+            ref="avatarInput"
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            class="sr-only"
+            tabindex="-1"
+            @change="onAvatarFile"
+          />
 
-        <div class="id-main">
-          <div class="name-row">
-            <h1 class="name">{{ userStore.username }}</h1>
-            <span class="role-text">{{ userStore.isAdmin ? '教师' : '学生' }}</span>
-          </div>
+          <div class="id-main">
+            <div class="name-row">
+              <h1 class="name">{{ userStore.username }}</h1>
+              <span class="role-text">{{ userStore.isAdmin ? '教师' : '学生' }}</span>
+            </div>
 
-          <div v-if="!sigEditing" class="sig-row">
-            <p class="sig-text" :class="{ empty: !signature }">
-              {{ signature || '添加一句简介' }}
-            </p>
-            <el-button text size="small" class="sig-edit-btn" @click="openSigEdit">编辑签名</el-button>
-          </div>
-          <div v-else class="sig-editor">
-            <el-input
-              v-model="sigDraft"
-              type="textarea"
-              :rows="2"
-              maxlength="200"
-              show-word-limit
-              placeholder="一句话介绍自己（1-200 字）"
-            />
-            <div class="sig-actions">
-              <el-button size="small" @click="sigEditing = false">取消</el-button>
-              <el-button type="primary" size="small" :loading="savingSig" @click="saveSig">保存签名</el-button>
+            <div v-if="!sigEditing" class="sig-row">
+              <p class="sig-text" :class="{ empty: !signature }">
+                {{ signature || '添加一句简介' }}
+              </p>
+            </div>
+            <div v-else class="sig-editor">
+              <el-input
+                v-model="sigDraft"
+                type="textarea"
+                :rows="2"
+                maxlength="200"
+                show-word-limit
+                placeholder="一句话介绍自己（1-200 字）"
+              />
+              <div class="sig-actions">
+                <el-button size="small" @click="sigEditing = false">取消</el-button>
+                <el-button type="primary" size="small" :loading="savingSig" @click="saveSig">保存签名</el-button>
+              </div>
+            </div>
+
+            <div class="meta">
+              <span class="meta-item meta-id">
+                <span class="mono">ID #{{ info?.userId ?? userStore.userId }}</span>
+              </span>
+              <span class="meta-item">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="5" width="18" height="16" rx="2.5" /><path d="M16 3v4M8 3v4M3 11h18" />
+                </svg>
+                <span><span class="mono">{{ formatDateTime(info?.createdAt) || '—' }}</span> 注册</span>
+              </span>
+              <span class="meta-item">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="m3 7 9 6 9-6" />
+                </svg>
+                <span>{{ info?.email || '邮箱未设置' }}</span>
+              </span>
             </div>
           </div>
+        </div>
 
-          <div class="meta mono">
-            <span>ID {{ info?.userId ?? userStore.userId }}</span>
-            <span class="dot" aria-hidden="true">·</span>
-            <span>{{ formatDateTime(info?.createdAt) || '—' }} 注册</span>
-            <span class="dot" aria-hidden="true">·</span>
-            <span>{{ info?.email || '邮箱未设置' }}</span>
-          </div>
+        <div class="hero-actions">
+          <router-link class="ghost-btn" to="/settings">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            </svg>
+            账号设置
+          </router-link>
+          <button v-if="!sigEditing" type="button" class="ghost-btn" @click="openSigEdit">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 20h9" /><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+            </svg>
+            编辑签名
+          </button>
         </div>
       </div>
 
       <dl class="dossier-summary" aria-label="个人数据摘要">
         <div class="summary-cell">
           <dt>解题数</dt>
-          <dd>{{ statistics?.solvedCount ?? '—' }}</dd>
+          <dd>{{ statistics?.solvedCount ?? '—' }}<small v-if="statistics">题</small></dd>
         </div>
         <div class="summary-cell">
           <dt>提交数</dt>
-          <dd>{{ statistics?.totalSubmit ?? '—' }}</dd>
+          <dd>{{ statistics?.totalSubmit ?? '—' }}<small v-if="statistics">次</small></dd>
         </div>
         <div class="summary-cell">
           <dt>通过率</dt>
           <dd>{{ statistics ? `${statistics.acceptRate}` : '—' }}<small v-if="statistics">%</small></dd>
         </div>
         <div class="summary-cell">
-          <dt>连续刷题</dt>
-          <dd>{{ grid?.streak ?? '—' }}<small>天</small></dd>
+          <dt>连续刷题天数</dt>
+          <dd>{{ grid?.streak ?? '—' }}<small v-if="grid">天</small></dd>
         </div>
       </dl>
     </header>
@@ -90,10 +118,19 @@
         <!-- 热力图 -->
         <section class="panel">
           <div class="panel-head">
-            <h2 class="panel-title">刷题热力图</h2>
-            <p class="panel-meta">
-              近 26 周共 <b>{{ grid?.totalInRange ?? 0 }}</b> 次提交 · 活跃 <b>{{ grid?.activeDays ?? 0 }}</b> 天
-            </p>
+            <div class="panel-head-main">
+              <span class="panel-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="4" width="18" height="17" rx="3" /><path d="M8 2v4M16 2v4M3 9h18" />
+                </svg>
+              </span>
+              <div>
+                <h2 class="panel-title">刷题热力图</h2>
+                <p class="panel-meta">
+                  近 26 周共 <b class="tabular">{{ grid?.totalInRange ?? 0 }}</b> 次提交 · 活跃 <b class="tabular">{{ grid?.activeDays ?? 0 }}</b> 天
+                </p>
+              </div>
+            </div>
             <div class="legend" aria-hidden="true">
               <span>少</span>
               <span class="lv lv-0" /><span class="lv lv-1" /><span class="lv lv-2" /><span class="lv lv-3" /><span class="lv lv-4" />
@@ -137,8 +174,23 @@
         <!-- 最近动态 -->
         <section class="panel">
           <div class="panel-head">
-            <h2 class="panel-title">最近动态</h2>
-            <router-link class="panel-link" to="/submissions">全部记录</router-link>
+            <div class="panel-head-main">
+              <span class="panel-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="9" /><path d="M12 7v5l3.5 2" />
+                </svg>
+              </span>
+              <div>
+                <h2 class="panel-title">最近动态</h2>
+                <p class="panel-meta">最近的提交记录与判题结果</p>
+              </div>
+            </div>
+            <router-link class="panel-link" to="/submissions">
+              全部记录
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14M13 6l6 6-6 6" />
+              </svg>
+            </router-link>
           </div>
           <ul v-if="recent.length" class="activity-list">
             <li v-for="item in recent" :key="item.id" class="activity-row">
@@ -146,47 +198,15 @@
                 <router-link class="act-problem" :to="`/submissions/${item.id}`">
                   {{ item.problemTitle || `#${item.problemId}` }}
                 </router-link>
-                <span class="act-meta mono">
-                  {{ langLabel(item.language) }}<template v-if="item.timeUsedMs != null"> · {{ formatTimeUsed(item.timeUsedMs) }}</template>
+                <span class="act-meta">
+                  {{ langLabel(item.language) }}<template v-if="item.timeUsedMs != null"> · <span class="mono">{{ formatTimeUsed(item.timeUsedMs) }}</span></template>
                 </span>
               </div>
-              <span class="act-status" :style="{ color: statusColor(item.status) }">{{ statusLabel(item.status) }}</span>
-              <span class="act-time" :title="formatDateTime(item.createdAt)">{{ relativeTime(item.createdAt) }}</span>
+              <span class="act-status" :style="{ color: statusColor(item.status), background: statusTint(item.status) }">{{ statusLabel(item.status) }}</span>
+              <span class="act-time mono" :title="formatDateTime(item.createdAt)">{{ relativeTime(item.createdAt) }}</span>
             </li>
           </ul>
           <el-empty v-else description="还没有提交，去题库写第一题吧" :image-size="64" />
-        </section>
-
-        <!-- 收藏 -->
-        <section class="panel">
-          <div class="panel-head">
-            <h2 class="panel-title">我的收藏</h2>
-            <p class="panel-meta">标记为稍后练习的题目</p>
-          </div>
-          <el-table
-            :data="favorites"
-            v-loading="favLoading"
-            size="small"
-            empty-text="还没有收藏的题目，去题库逛逛吧"
-          >
-            <el-table-column label="题目" min-width="200">
-              <template #default="{ row }">
-                <router-link class="fav-link" :to="`/problems/${row.problemId}`">{{ row.title }}</router-link>
-              </template>
-            </el-table-column>
-            <el-table-column label="难度" width="90">
-              <template #default="{ row }">
-                <span class="oj-diff" :class="`diff-${row.difficulty}`">
-                  {{ ({ 1: '简单', 2: '中等', 3: '困难' } as Record<number, string>)[row.difficulty] || '?' }}
-                </span>
-              </template>
-            </el-table-column>
-            <el-table-column label="收藏时间" width="150" align="right">
-              <template #default="{ row }">
-                <span class="mono fav-time">{{ formatDateTime(row.favoritedAt) }}</span>
-              </template>
-            </el-table-column>
-          </el-table>
         </section>
       </main>
 
@@ -194,17 +214,32 @@
         <!-- 解题进度 -->
         <section class="panel panel-compact">
           <div class="panel-head">
-            <h2 class="panel-title">解题进度</h2>
+            <div class="panel-head-main">
+              <span class="panel-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
+                </svg>
+              </span>
+              <div>
+                <h2 class="panel-title">解题进度</h2>
+                <p class="panel-meta">按难度统计已通过题目</p>
+              </div>
+            </div>
             <router-link class="panel-link" to="/statistics">统计</router-link>
           </div>
           <div class="diff-list">
-            <div v-for="d in difficultyRows" :key="d.difficulty" class="diff-row">
-              <span class="oj-diff" :class="`diff-${d.difficulty}`">{{ d.label }}</span>
+            <div v-for="d in difficultyRows" :key="d.difficulty" class="diff-row" :class="`diff-${d.difficulty}`">
+              <div class="diff-top">
+                <span class="diff-label">
+                  <i class="diff-dot" aria-hidden="true" />
+                  {{ d.label }}
+                </span>
+                <span class="diff-count mono tabular">
+                  {{ d.solved }}<span class="of">/{{ d.total }}</span>
+                </span>
+              </div>
               <span class="diff-track" aria-hidden="true">
                 <span class="diff-bar" :class="`bar-${d.difficulty}`" :style="{ width: `${d.percent}%` }" />
-              </span>
-              <span class="diff-count mono tabular">
-                {{ d.solved }}<span class="of">/{{ d.total }}</span>
               </span>
             </div>
           </div>
@@ -213,34 +248,112 @@
         <!-- 语言分布 -->
         <section class="panel panel-compact">
           <div class="panel-head">
-            <h2 class="panel-title">语言分布</h2>
+            <div class="panel-head-main">
+              <span class="panel-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="16 18 22 12 16 6" /><polyline points="8 6 2 12 8 18" /><line x1="14.5" y1="4" x2="9.5" y2="20" />
+                </svg>
+              </span>
+              <div>
+                <h2 class="panel-title">语言分布</h2>
+                <p class="panel-meta">各语言提交与通过次数</p>
+              </div>
+            </div>
           </div>
           <div v-if="langDist.length" class="lang-list">
             <div v-for="row in langDist" :key="row.language" class="lang-row">
-              <span class="lang-name mono">{{ langLabel(row.language) }}</span>
+              <div class="lang-top">
+                <span class="lang-name">{{ langLabel(row.language) }}</span>
+                <span class="lang-count mono tabular">{{ row.total }} 次 · AC {{ row.accepted }}</span>
+              </div>
               <span class="lang-track" aria-hidden="true">
                 <span class="lang-bar" :style="{ width: `${langPercent(row.total)}%` }" />
               </span>
-              <span class="lang-count mono tabular">{{ row.total }} 次 · AC {{ row.accepted }}</span>
             </div>
           </div>
           <el-empty v-else description="还没有提交记录" :image-size="56" />
         </section>
 
-        <!-- 账号设置入口：邮箱/密码/头像/编辑器偏好统一在设置页管理 -->
-        <section class="panel panel-compact panel-box settings-entry">
-          <div class="panel-head">
-            <div>
-              <h2 class="panel-title">账号设置</h2>
-            </div>
+        <!-- 账号设置入口 -->
+        <section class="panel panel-compact settings-entry">
+          <div class="entry-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /><path d="m9 12 2 2 4-4" />
+            </svg>
           </div>
-          <p class="settings-copy">
-            邮箱、密码、头像与编辑器偏好集中管理。修改密码后当前登录状态会失效。
-          </p>
-          <router-link class="settings-link" to="/settings">打开账号设置</router-link>
+          <div class="entry-body">
+            <h2 class="panel-title">账号设置</h2>
+            <p class="settings-copy">
+              邮箱、密码、头像与编辑器偏好集中管理。修改密码后当前登录状态会失效。
+            </p>
+            <router-link class="settings-link" to="/settings">
+              打开账号设置
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14M13 6l6 6-6 6" />
+              </svg>
+            </router-link>
+          </div>
         </section>
       </aside>
     </div>
+
+    <!-- 收藏 -->
+    <section class="panel fav-panel">
+      <div class="panel-head">
+        <div class="panel-head-main">
+          <span class="panel-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.2l-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3z" />
+            </svg>
+          </span>
+          <div>
+            <h2 class="panel-title">我的收藏</h2>
+            <p class="panel-meta">标记为稍后练习的题目</p>
+          </div>
+        </div>
+        <router-link class="panel-link" to="/problems">
+          去题库看看
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14M13 6l6 6-6 6" />
+          </svg>
+        </router-link>
+      </div>
+      <div v-loading="favLoading" class="fav-list-wrap">
+        <div v-if="favorites.length" class="fav-list">
+          <div class="fav-head" aria-hidden="true">
+            <span>题目</span>
+            <span>难度</span>
+            <span class="fav-col-time">收藏时间</span>
+            <span class="fav-col-action">操作</span>
+          </div>
+          <div v-for="row in favorites" :key="row.problemId" class="fav-row">
+            <div class="fav-cell">
+              <span class="fav-id mono tabular">#{{ row.problemId }}</span>
+              <router-link class="fav-link" :to="`/problems/${row.problemId}`">{{ row.title }}</router-link>
+            </div>
+            <div class="fav-diff">
+              <span class="diff-pill" :class="`diff-${row.difficulty}`">
+                {{ ({ 1: '简单', 2: '中等', 3: '困难' } as Record<number, string>)[row.difficulty] || '?' }}
+              </span>
+            </div>
+            <div class="fav-col-time">
+              <span class="mono fav-time tabular">{{ formatDateTime(row.favoritedAt) }}</span>
+            </div>
+            <div class="fav-col-action">
+              <button
+                type="button"
+                class="unfav-btn"
+                :disabled="unfavingId === row.problemId"
+                @click="removeFav(row.problemId)"
+              >
+                取消收藏
+              </button>
+            </div>
+          </div>
+        </div>
+        <el-empty v-else-if="!favLoading" description="还没有收藏的题目，去题库逛逛吧" :image-size="64" />
+      </div>
+    </section>
   </div>
 </template>
 
@@ -256,12 +369,12 @@ import {
   type LoginVO,
 } from '@/api/auth'
 import { pageSubmissions, getStatistics, getTrend, getLanguageDist, type SubmissionDetail, type Statistics } from '@/api/submission'
-import { myFavorites } from '@/api/favorite'
+import { myFavorites, toggleFavorite } from '@/api/favorite'
 import { useUserStore } from '@/stores/user'
 import { formatDateTime, relativeTime } from '@/utils/datetime'
 import { buildHeatmapGrid, type HeatmapGrid } from '@/utils/heatmap'
 import { cropToSquareDataUrl } from '@/utils/avatar'
-import { statusColor, statusLabel, formatTimeUsed, LANGUAGE_OPTIONS } from '@/utils/status'
+import { statusColor, statusLabel, statusTint, formatTimeUsed, LANGUAGE_OPTIONS } from '@/utils/status'
 
 const userStore = useUserStore()
 
@@ -283,7 +396,7 @@ const initial = computed(() => (userStore.username || '?').slice(0, 1).toUpperCa
 const avatarUrl = computed(() => userStore.avatar || info.value?.avatar || '')
 const signature = computed(() => info.value?.signature || '')
 
-/** 热力图网格：格子 20px 定宽 + 4px 间距，与月份标签行共用同一栅格模板 */
+/** 热力图网格：格子定宽 + 固定间距，与月份标签行共用同一栅格模板 */
 const gridTemplateStyle = computed(() => ({
   display: 'grid',
   gridTemplateColumns: `repeat(${grid.value?.columns.length ?? 0}, var(--heat-cell))`,
@@ -398,240 +511,410 @@ async function onAvatarFile(e: Event) {
     uploadingAvatar.value = false
   }
 }
+
+const unfavingId = ref<number | null>(null)
+async function removeFav(problemId: number) {
+  if (unfavingId.value != null) return
+  unfavingId.value = problemId
+  try {
+    await toggleFavorite(problemId)
+    favorites.value = favorites.value.filter((x) => x.problemId !== problemId)
+  } finally {
+    unfavingId.value = null
+  }
+}
 </script>
 
 <style scoped>
 .dossier {
-  max-width: 1120px;
+  max-width: 1180px;
   margin: 0 auto;
-  padding: 36px 32px 64px;
+  padding: 28px 32px 72px;
 }
 
-/* ---------- 个人概览 ---------- */
+/* ---------- 顶部墨色身份横幅 ---------- */
 .dossier-head {
-  padding: 20px 22px 0;
-  background: var(--oj-card);
-  border: 1px solid var(--oj-border);
-  border-radius: 4px;
+  position: relative;
 }
+
+.hero-main {
+  position: relative;
+  overflow: hidden;
+  padding: 32px 34px 58px;
+  border-radius: 20px;
+  background: var(--oj-ink);
+  color: #f5f7fc;
+  box-shadow: 0 2px 4px rgba(10, 17, 34, 0.08), 0 28px 56px -28px rgba(10, 17, 34, 0.48);
+}
+
+.hero-main::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(640px 360px at 94% 0%, rgba(40, 85, 255, 0.45), transparent 64%),
+    radial-gradient(520px 320px at 0% 100%, rgba(79, 110, 255, 0.18), transparent 62%),
+    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: auto, auto, 44px 44px, 44px 44px;
+  mask-image: radial-gradient(120% 110% at 68% 0%, #000 30%, transparent 94%);
+}
+
+.hero-main > * {
+  position: relative;
+}
+
 .dossier-id {
   display: flex;
   align-items: flex-start;
-  gap: 18px;
+  gap: 22px;
+  min-width: 0;
+  flex: 1;
 }
+
 .avatar-box {
   position: relative;
+  width: 84px;
+  height: 84px;
   padding: 0;
-  border: 0;
-  border-radius: 12px;
-  background: var(--oj-gray-100);
+  border: 3px solid rgba(255, 255, 255, 0.9);
+  border-radius: 50%;
+  background: linear-gradient(135deg, #ffffff, #dbe6ff);
+  box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.08), 0 12px 28px -10px rgba(0, 0, 0, 0.5);
   cursor: pointer;
-  line-height: 0;
+  line-height: 1;
   flex-shrink: 0;
   overflow: hidden;
 }
+
 .avatar-box:disabled {
   cursor: wait;
 }
+
 .avatar {
-  width: 80px;
-  height: 80px;
+  width: 100%;
+  height: 100%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--oj-gray-900);
-  color: var(--oj-white);
+  background: linear-gradient(135deg, #ffffff 0%, #dbe6ff 100%);
+  color: var(--oj-primary);
   font-family: var(--oj-font-sans);
-  font-size: 30px;
-  font-weight: 700;
+  font-size: 32px;
+  font-weight: 720;
   line-height: 1;
 }
+
 .avatar-img {
   object-fit: cover;
 }
+
 .avatar-mask {
   position: absolute;
   inset: 0;
-  display: none;
+  display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 4px;
-  background: rgba(16, 24, 40, 0.72);
-  color: var(--oj-white);
-  font-size: 10px;
-  line-height: 1;
+  background: rgba(10, 17, 34, 0.72);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 500;
   font-family: var(--oj-font-sans);
+  opacity: 0;
+  transition: opacity var(--oj-duration) var(--oj-ease);
 }
+
 .avatar-box:hover .avatar-mask,
 .avatar-box:focus-visible .avatar-mask {
-  display: flex;
+  opacity: 1;
 }
 
 .id-main {
   min-width: 0;
   flex: 1;
-  padding-top: 1px;
 }
+
 .name-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   flex-wrap: wrap;
 }
+
 .name {
   margin: 0;
-  font-size: 26px;
-  font-weight: 750;
+  font-family: var(--oj-font-sans);
+  font-size: 28px;
+  font-weight: 720;
   line-height: 1.2;
-  letter-spacing: -0.035em;
-  color: var(--oj-text);
+  letter-spacing: -0.03em;
+  color: #ffffff;
 }
+
 .role-text {
-  font-size: 11px;
-  color: var(--oj-text-weak);
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 11px;
+  border-radius: 999px;
+  background: rgba(143, 176, 255, 0.16);
+  border: 1px solid rgba(143, 176, 255, 0.3);
+  color: #8fb0ff;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
 }
 
 .sig-row {
   display: flex;
   align-items: baseline;
   gap: 8px;
-  margin-top: 8px;
+  margin-top: 9px;
   max-width: 640px;
 }
+
 .sig-text {
   margin: 0;
   min-width: 0;
-  font-size: 12px;
-  line-height: 1.7;
-  color: var(--oj-text-sub);
+  font-size: 14px;
+  line-height: 1.65;
+  color: #a9b6cf;
 }
+
 .sig-text.empty {
-  color: var(--oj-text-weak);
+  color: #7d8aa6;
 }
+
 .sig-editor {
-  margin-top: 10px;
-  max-width: 640px;
+  margin-top: 12px;
+  max-width: 520px;
+  padding: 12px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.14);
 }
+
 .sig-actions {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
   margin-top: 8px;
 }
+
 .meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 7px;
-  margin: 8px 0 0;
-  font-size: 9.5px;
-  letter-spacing: 0.02em;
-  color: var(--oj-text-weak);
-}
-.meta .dot {
-  color: var(--oj-gray-300);
+  gap: 8px 20px;
+  margin-top: 13px;
+  font-family: var(--oj-font-sans);
+  font-size: 12px;
+  color: #8a99b8;
 }
 
+.meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.meta-item svg {
+  flex-shrink: 0;
+  color: #6e7f9f;
+}
+
+.meta-item .mono {
+  font-family: var(--oj-font-mono);
+  color: #a5b3cf;
+}
+
+.meta-item b.mono {
+  font-weight: 600;
+  color: #c6d2ea;
+}
+
+/* 右上角幽灵按钮 */
+.hero-actions {
+  position: absolute;
+  top: 32px;
+  right: 34px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ghost-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+  color: #eef3fc;
+  font-family: var(--oj-font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background var(--oj-duration) var(--oj-ease), border-color var(--oj-duration) var(--oj-ease);
+}
+
+.ghost-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.36);
+  color: #ffffff;
+}
+
+/* ---------- 4 格悬浮读数条 ---------- */
 .dossier-summary {
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  margin: 18px -22px 0;
-  border-top: 1px solid var(--oj-border);
+  margin: -32px 26px 0;
+  padding: 0;
+  background: var(--oj-card);
+  border: 1px solid var(--oj-border);
+  border-radius: 16px;
+  box-shadow: 0 2px 4px rgba(15, 23, 42, 0.04), 0 20px 44px -22px rgba(15, 23, 42, 0.26);
+  overflow: hidden;
 }
+
 .summary-cell {
-  padding: 14px 22px 13px;
+  display: flex;
+  flex-direction: column;
+  padding: 19px 24px 17px;
   border-right: 1px solid var(--oj-border);
 }
+
 .summary-cell:last-child {
   border-right: 0;
 }
+
 .summary-cell dt {
-  font-size: 9.5px;
-  color: var(--oj-text-weak);
+  order: 2;
+  margin-top: 5px;
+  font-size: 12px;
+  color: var(--oj-text-sub);
 }
+
 .summary-cell dd {
-  margin: 5px 0 0;
+  order: 1;
+  margin: 0;
   font-family: var(--oj-font-mono);
-  font-size: 22px;
-  font-weight: 600;
-  line-height: 1;
+  font-size: 28px;
+  font-weight: 620;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
   color: var(--oj-text);
 }
+
 .summary-cell dd small {
-  font-size: 11px;
-  font-weight: 400;
-  color: var(--oj-text-sub);
-  margin-left: 2px;
+  margin-left: 4px;
+  font-family: var(--oj-font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--oj-text-weak);
 }
 
 /* ---------- 两栏 ---------- */
 .dossier-body {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 336px;
-  gap: 20px;
-  margin-top: 18px;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 22px;
+  margin-top: 24px;
   align-items: start;
 }
+
 .main-col,
 .side-col {
   min-width: 0;
 }
-.side-col {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+
+.main-col > .panel + .panel,
+.side-col > .panel + .panel {
+  margin-top: 20px;
 }
 
 .panel {
-  padding: 16px 18px;
-  margin-bottom: 16px;
+  min-width: 0;
+  padding: 22px 24px;
   background: var(--oj-card);
   border: 1px solid var(--oj-border);
-  border-radius: 4px;
+  border-radius: var(--oj-radius);
+  box-shadow: var(--oj-shadow-sm);
 }
-.main-col .panel:last-child {
-  margin-bottom: 0;
-}
-.panel-compact {
-  margin-bottom: 0;
-}
-.side-col .panel {
-  margin-bottom: 0;
-}
-.panel-box {
-  padding: 16px 18px 18px;
-}
+
 .panel-head {
   display: flex;
-  align-items: baseline;
-  gap: 10px;
-  padding-bottom: 9px;
-  margin-bottom: 12px;
-  border-bottom: 1px solid var(--oj-border);
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
 }
+
+.panel-head-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.panel-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: var(--oj-primary-soft);
+  color: var(--oj-primary);
+  flex-shrink: 0;
+}
+
 .panel-title {
   margin: 0;
-  font-size: 17px;
-  font-weight: 750;
-  letter-spacing: -0.03em;
-  white-space: nowrap;
+  font-family: var(--oj-font-sans);
+  font-size: 16px;
+  font-weight: 680;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+  color: var(--oj-text);
 }
+
 .panel-meta {
-  font-size: 10.5px;
+  margin-top: 3px;
+  font-size: 12px;
+  line-height: 1.5;
   color: var(--oj-text-sub);
 }
+
 .panel-meta b {
-  color: var(--oj-text);
+  color: var(--oj-gray-700);
   font-family: var(--oj-font-mono);
   font-weight: 600;
 }
+
 .panel-link {
-  margin-left: auto;
-  font-size: 10.5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12.5px;
+  font-weight: 600;
   color: var(--oj-primary);
   white-space: nowrap;
+  transition: color var(--oj-duration) var(--oj-ease);
 }
+
 .panel-link:hover {
   color: var(--oj-primary-hover);
 }
@@ -640,88 +923,103 @@ async function onAvatarFile(e: Event) {
 .legend {
   display: flex;
   align-items: center;
-  gap: 3px;
-  margin-left: auto;
-  font-size: 10px;
-  color: var(--oj-text-weak);
+  gap: 4px;
+  font-size: 12px;
+  color: var(--oj-text-sub);
   flex-shrink: 0;
 }
-.lv {
-  width: 9px;
-  height: 9px;
-  display: inline-block;
-  border-radius: 2px;
+
+.legend span:first-child {
+  margin-right: 2px;
 }
-.lv-0 { background: var(--oj-heat-0); }
-.lv-1 { background: var(--oj-heat-1); }
-.lv-2 { background: var(--oj-heat-2); }
-.lv-3 { background: var(--oj-heat-3); }
-.lv-4 { background: var(--oj-heat-4); }
+
+.legend span:last-child {
+  margin-left: 2px;
+}
+
+.lv {
+  width: 11px;
+  height: 11px;
+  display: inline-block;
+  border-radius: 3px;
+}
+
 .heatmap-scroll {
   overflow-x: auto;
-  min-height: 120px;
+  max-width: 100%;
+  min-height: 138px;
   padding-bottom: 4px;
-  scrollbar-width: thin;
-  scrollbar-color: var(--oj-border-strong) transparent;
 }
-.heatmap-scroll::-webkit-scrollbar {
-  height: 4px;
-}
-.heatmap-scroll::-webkit-scrollbar-thumb {
-  background: var(--oj-border-strong);
-  border-radius: 2px;
-}
+
 .heatmap {
-  min-width: 620px;
+  width: max-content;
+  min-width: 100%;
   --heat-cell: 20px;
   --heat-gap: 4px;
 }
+
 .month-row {
-  margin-left: 24px;
-  height: var(--heat-cell);
-  font-family: var(--oj-font-mono);
-  font-size: 9px;
-  color: var(--oj-text-weak);
+  margin-left: 30px;
+  height: 18px;
+  margin-bottom: 6px;
+  align-items: center;
+  font-family: var(--oj-font-sans);
+  font-size: 11px;
+  color: var(--oj-text-sub);
   white-space: nowrap;
 }
+
 .heat-body {
   display: flex;
-  gap: 6px;
+  align-items: flex-start;
+  gap: 8px;
 }
+
 .weekday-col {
   display: grid;
   grid-template-rows: repeat(7, var(--heat-cell));
   row-gap: var(--heat-gap);
-  font-family: var(--oj-font-mono);
-  font-size: 9px;
-  color: var(--oj-text-weak);
-  width: 18px;
+  font-family: var(--oj-font-sans);
+  font-size: 11px;
+  color: var(--oj-text-sub);
+  width: 22px;
   flex-shrink: 0;
   text-align: right;
   line-height: var(--heat-cell);
 }
+
 .wk-blank {
   visibility: hidden;
 }
-.heat-grid {
-  row-gap: var(--heat-gap);
-}
+
 .heat-col {
   display: grid;
   grid-template-rows: repeat(7, var(--heat-cell));
   row-gap: var(--heat-gap);
   width: var(--heat-cell);
 }
+
 .cell {
   width: var(--heat-cell);
   height: var(--heat-cell);
-  border-radius: 3px;
+  border-radius: 4px;
+  transition: transform 0.12s var(--oj-ease);
 }
-.cell.lv-0 { background: var(--oj-heat-0); }
-.cell.lv-1 { background: var(--oj-heat-1); }
-.cell.lv-2 { background: var(--oj-heat-2); }
-.cell.lv-3 { background: var(--oj-heat-3); }
-.cell.lv-4 { background: var(--oj-heat-4); }
+
+.cell:hover {
+  transform: scale(1.15);
+}
+
+.cell.lv-0,
+.legend .lv-0 { background: var(--oj-heat-0); }
+.cell.lv-1,
+.legend .lv-1 { background: var(--oj-heat-1); }
+.cell.lv-2,
+.legend .lv-2 { background: var(--oj-heat-2); }
+.cell.lv-3,
+.legend .lv-3 { background: var(--oj-heat-3); }
+.cell.lv-4,
+.legend .lv-4 { background: var(--oj-heat-4); }
 
 /* ---------- 最近动态 ---------- */
 .activity-list {
@@ -729,96 +1027,140 @@ async function onAvatarFile(e: Event) {
   margin: 0;
   padding: 0;
 }
+
 .activity-row {
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 9px 0;
-  border-bottom: 1px solid var(--oj-border);
+  gap: 12px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--oj-gray-100);
 }
+
+.activity-row:first-child {
+  padding-top: 4px;
+}
+
 .activity-list li:last-child .activity-row {
   border-bottom: 0;
+  padding-bottom: 2px;
 }
+
 .activity-main {
   flex: 1;
   min-width: 0;
 }
+
 .act-problem {
   display: block;
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
   color: var(--oj-text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  transition: color var(--oj-duration) var(--oj-ease);
 }
+
 .act-problem:hover {
   color: var(--oj-primary);
 }
+
 .act-meta {
-  font-size: 9.5px;
-  color: var(--oj-text-weak);
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--oj-text-sub);
 }
-.act-status {
-  font-size: 11.5px;
-  font-weight: 600;
-  flex-shrink: 0;
-}
-.act-time {
-  width: 68px;
-  text-align: right;
+
+.act-meta .mono {
   font-family: var(--oj-font-mono);
-  font-size: 9.5px;
-  color: var(--oj-text-weak);
+}
+
+.act-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.45;
+  white-space: nowrap;
   flex-shrink: 0;
 }
 
-/* ---------- 收藏 ---------- */
-.fav-link {
-  color: var(--oj-text);
-  font-weight: 500;
-}
-.fav-link:hover {
-  color: var(--oj-primary);
-}
-.fav-time {
-  font-size: 10px;
-  color: var(--oj-text-weak);
+.act-time {
+  width: 76px;
+  text-align: right;
+  font-family: var(--oj-font-mono);
+  font-size: 12px;
+  color: var(--oj-text-sub);
+  flex-shrink: 0;
 }
 
 /* ---------- 进度 ---------- */
 .diff-list {
   display: flex;
   flex-direction: column;
-  gap: 13px;
+  gap: 18px;
 }
-.diff-row {
-  display: grid;
-  grid-template-columns: 58px 1fr 48px;
+
+.diff-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.diff-label {
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--oj-gray-700);
 }
+
+.diff-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.diff-1 .diff-dot { background: var(--oj-success); }
+.diff-2 .diff-dot { background: var(--oj-warning); }
+.diff-3 .diff-dot { background: var(--oj-danger); }
+
 .diff-track {
-  height: 4px;
-  border-radius: 99px;
-  background: var(--oj-gray-100);
   display: block;
+  width: 100%;
+  height: 6px;
+  border-radius: 6px;
+  background: var(--oj-gray-100);
+  overflow: hidden;
 }
+
 .diff-bar {
   display: block;
   height: 100%;
-  border-radius: 99px;
+  border-radius: 6px;
   transition: width 0.3s var(--oj-ease);
 }
+
 .bar-1 { background: var(--oj-success); }
 .bar-2 { background: var(--oj-warning); }
 .bar-3 { background: var(--oj-danger); }
+
 .diff-count {
-  font-size: 11px;
+  font-size: 18px;
+  font-weight: 680;
   color: var(--oj-text);
-  text-align: right;
 }
+
 .diff-count .of {
+  font-size: 12.5px;
+  font-weight: 500;
   color: var(--oj-text-weak);
 }
 
@@ -826,131 +1168,421 @@ async function onAvatarFile(e: Event) {
 .lang-list {
   display: flex;
   flex-direction: column;
-  gap: 11px;
+  gap: 15px;
 }
-.lang-row {
-  display: grid;
-  grid-template-columns: 62px 1fr;
-  grid-template-rows: auto auto;
-  gap: 2px 8px;
-  align-items: center;
+
+.lang-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 7px;
 }
+
 .lang-name {
-  font-size: 10.5px;
-  color: var(--oj-gray-700);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--oj-gray-800);
 }
+
+.lang-count {
+  font-size: 12px;
+  color: var(--oj-text-sub);
+  white-space: nowrap;
+}
+
 .lang-track {
-  height: 4px;
-  border-radius: 99px;
+  height: 6px;
+  border-radius: 6px;
   background: var(--oj-gray-100);
   display: block;
   overflow: hidden;
 }
+
 .lang-bar {
   display: block;
   height: 100%;
-  border-radius: 99px;
-  background: var(--oj-primary);
+  border-radius: 6px;
+  background: linear-gradient(90deg, #4d78ff, var(--oj-primary));
   transition: width 0.3s var(--oj-ease);
-}
-.lang-count {
-  grid-column: 2;
-  font-size: 9px;
-  color: var(--oj-text-weak);
 }
 
 /* ---------- 账号设置入口 ---------- */
+.settings-entry {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  background: linear-gradient(160deg, #f6f8ff 0%, #ffffff 65%);
+  border-color: #dde5ff;
+}
+
+.entry-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--oj-primary);
+  color: #fff;
+  flex-shrink: 0;
+  box-shadow: 0 6px 16px -6px rgba(40, 85, 255, 0.55);
+}
+
+.entry-body {
+  min-width: 0;
+}
+
 .settings-entry .settings-copy {
-  margin: 0 0 14px;
-  font-size: 11px;
+  margin: 8px 0 12px;
+  font-size: 12.5px;
   line-height: 1.7;
   color: var(--oj-text-sub);
 }
+
 .settings-entry .settings-link {
   display: inline-flex;
   align-items: center;
+  gap: 5px;
   color: var(--oj-primary);
-  font-size: 11.5px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 650;
   text-decoration: none;
 }
+
 .settings-entry .settings-link:hover {
+  color: var(--oj-primary-hover);
   text-decoration: underline;
 }
 
-@media (max-width: 1120px) {
+/* ---------- 收藏 ---------- */
+.fav-panel {
+  margin-top: 22px;
+}
+
+.fav-list-wrap {
+  min-height: 80px;
+}
+
+.fav-head,
+.fav-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 100px 180px 96px;
+  align-items: center;
+  gap: 16px;
+}
+
+.fav-head {
+  padding: 0 12px 10px;
+  border-bottom: 1px solid var(--oj-border);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--oj-text-sub);
+}
+
+.fav-row {
+  padding: 13px 12px;
+  border-bottom: 1px solid var(--oj-gray-100);
+  border-radius: 8px;
+  transition: background var(--oj-duration) var(--oj-ease);
+}
+
+.fav-row:last-child {
+  border-bottom: 0;
+}
+
+.fav-row:hover {
+  background: var(--oj-gray-50);
+}
+
+.fav-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.fav-id {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--oj-gray-100);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--oj-text-sub);
+  flex-shrink: 0;
+}
+
+.fav-link {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--oj-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fav-link:hover {
+  color: var(--oj-primary);
+}
+
+.diff-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.diff-pill.diff-1 { color: var(--oj-success); background: var(--oj-success-soft); }
+.diff-pill.diff-2 { color: var(--oj-warning); background: var(--oj-warning-soft); }
+.diff-pill.diff-3 { color: var(--oj-danger); background: var(--oj-danger-soft); }
+
+.fav-time {
+  font-family: var(--oj-font-mono);
+  font-size: 12.5px;
+  color: var(--oj-text-sub);
+}
+
+.fav-col-action {
+  text-align: right;
+}
+
+.unfav-btn {
+  padding: 5px 10px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--oj-text-sub);
+  font-family: var(--oj-font-sans);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color var(--oj-duration) var(--oj-ease), background var(--oj-duration) var(--oj-ease), border-color var(--oj-duration) var(--oj-ease);
+}
+
+.unfav-btn:hover {
+  color: var(--oj-danger);
+  background: var(--oj-danger-soft);
+  border-color: var(--oj-danger-border);
+}
+
+.unfav-btn:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+@media (max-width: 1180px) {
   .heatmap {
     --heat-cell: 16px;
-    --heat-gap: 3px;
+    --heat-gap: 4px;
     min-width: 520px;
   }
 }
+
 @media (max-width: 1020px) {
   .dossier-body {
     grid-template-columns: 1fr;
-    gap: 0;
   }
+
   .side-col {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 16px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+
+  .side-col > .panel {
     margin-top: 0;
   }
-  .settings-entry {
+
+  .side-col .settings-entry {
     grid-column: 1 / -1;
   }
 }
+
+@media (max-width: 860px) {
+  .hero-main {
+    padding: 26px 24px 54px;
+  }
+
+  .hero-actions {
+    position: static;
+    margin-top: 20px;
+  }
+}
+
 @media (max-width: 760px) {
   .dossier {
-    padding: 30px 18px 52px;
+    padding: 20px 16px 56px;
   }
-  .dossier-head {
-    padding: 16px 16px 0;
+
+  .hero-main {
+    padding: 22px 18px 50px;
+    border-radius: 18px;
   }
+
   .dossier-id {
     gap: 14px;
   }
-  .avatar,
-  .avatar-img {
+
+  .avatar-box {
     width: 64px;
     height: 64px;
-    font-size: 24px;
+    border-width: 2px;
   }
+
+  .avatar {
+    font-size: 25px;
+  }
+
   .name {
-    font-size: 24px;
+    font-size: 25px;
   }
+
+  .sig-text {
+    font-size: 13px;
+  }
+
+  .meta {
+    gap: 6px 14px;
+    font-size: 12px;
+  }
+
   .dossier-summary {
-    grid-template-columns: 1fr 1fr;
-    margin: 14px -16px 0;
+    grid-template-columns: repeat(2, 1fr);
+    margin: -30px 12px 0;
+    border-radius: 14px;
   }
+
   .summary-cell {
-    padding: 12px 16px;
+    padding: 15px 18px 14px;
   }
-  .summary-cell:nth-child(2) {
+
+  .summary-cell:nth-child(2n) {
     border-right: 0;
   }
-  .summary-cell:nth-child(3) {
+
+  .summary-cell:nth-child(n + 3) {
     border-top: 1px solid var(--oj-border);
   }
-  .summary-cell:nth-child(4) {
-    border-top: 1px solid var(--oj-border);
+
+  .summary-cell dd {
+    font-size: 25px;
   }
+
   .dossier-body {
-    margin-top: 14px;
+    margin-top: 18px;
+    gap: 16px;
   }
+
+  .main-col > .panel + .panel {
+    margin-top: 16px;
+  }
+
   .side-col {
     grid-template-columns: 1fr;
     gap: 16px;
   }
-  .panel-title {
-    font-size: 16px;
+
+  .panel {
+    padding: 18px 16px;
   }
+
   .panel-head {
-    flex-wrap: wrap;
-    gap: 6px 10px;
+    margin-bottom: 14px;
   }
-  .legend {
-    margin-left: 0;
+
+  .panel-icon {
+    width: 30px;
+    height: 30px;
+  }
+
+  .act-time {
+    width: auto;
+    min-width: 54px;
+  }
+
+  .activity-row {
+    gap: 8px;
+    padding: 12px 0;
+  }
+
+  .act-status {
+    padding: 2px 8px;
+    font-size: 11.5px;
+  }
+
+  .heatmap {
+    --heat-cell: 12px;
+    --heat-gap: 3px;
+    min-width: 0;
+  }
+
+  .month-row {
+    margin-left: 28px;
+    font-size: 11px;
+  }
+
+  .heat-body {
+    gap: 6px;
+  }
+
+  .weekday-col {
+    width: 22px;
+    font-size: 11px;
+  }
+
+  .cell {
+    border-radius: 3px;
+  }
+
+  .fav-panel {
+    margin-top: 16px;
+  }
+
+  .fav-head {
+    display: none;
+  }
+
+  .fav-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'title action'
+      'meta meta';
+    gap: 8px 10px;
+    padding: 13px 0;
+  }
+
+  .fav-row:hover {
+    background: transparent;
+  }
+
+  .fav-cell {
+    grid-area: title;
+  }
+
+  .fav-diff {
+    grid-area: meta;
+    justify-self: start;
+  }
+
+  .fav-col-time {
+    display: none;
+  }
+
+  .fav-col-action {
+    grid-area: action;
+  }
+
+  .unfav-btn {
+    padding: 4px 10px;
+    border-color: var(--oj-border);
+    background: var(--oj-card);
+    color: var(--oj-gray-600);
   }
 }
 </style>
